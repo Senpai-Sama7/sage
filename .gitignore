@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+.venv/
+venv/
+env/
+.env
+.ENV
+
+# Testing
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+.hypothesis/
+*.log
+
+# Secrets
+secrets/
+*.key
+*.pem
+*.crt
+*.p12
+.k8s-secrets/
+.env.local
+.env.production
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ADOS specific
+data/
+qdrant_data/
+postgres_data/
+redis_data/
+nats_data/
+neo4j_data/
+grafana_data/
+prometheus_data/
+vllm_cache/
+loki_data/
+artifacts/
+checkpoints/
+.traces/
+
+# Build
+.mypy_cache/
+.ruff_cache/

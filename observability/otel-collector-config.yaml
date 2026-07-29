@@ -1,0 +1,24 @@
+# observability/otel-collector-config.yaml
+receivers:
+  otlp:
+    protocols:
+      grpc: {endpoint: "0.0.0.0:4317"}
+      http: {endpoint: "0.0.0.0:4318"}
+processors:
+  batch: {timeout: 5s, send_batch_size: 1000}
+  memory_limiter: {check_interval: 1s, limit_percentage: 80, spike_limit_percentage: 25}
+  attributes/genai:
+    actions:
+      - {key: gen_ai.system, value: ados, action: upsert}
+      - {key: gen_ai.request.model, from_attribute: model, action: upsert}
+      - {key: gen_ai.usage.prompt_tokens, from_attribute: prompt_tokens, action: upsert}
+      - {key: cost.estimated, from_attribute: estimated_cost, action: upsert}
+exporters:
+  jaeger: {endpoint: "jaeger-collector.ados.svc.cluster.local:14250", tls: {insecure: true}}
+  prometheus: {endpoint: "0.0.0.0:8889", namespace: ados}
+  loki: {endpoint: "http://loki.ados.svc.cluster.local:3100/loki/api/v1/push", labels: {attributes: [{key: service.name, default: unknown}]}}
+service:
+  pipelines:
+    traces: {receivers: [otlp], processors: [memory_limiter,batch,attributes/genai], exporters: [jaeger]}
+    metrics: {receivers: [otlp], processors: [memory_limiter,batch], exporters: [prometheus]}
+    logs: {receivers: [otlp], processors: [memory_limiter,batch], exporters: [loki]}

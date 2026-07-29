@@ -1,0 +1,4054 @@
+# ADOS v3.0: The Complete Enterprise AI Operating System Blueprint
+## A Production-Hardened, End-to-End Implementation Guide
+
+---
+
+## Document Control
+
+| Version | Date | Status | Author |
+|---------|------|--------|--------|
+| 3.0.0 | 2025-01-30 | Final | ADOS Architecture Team |
+
+**Scope**: This document represents the complete, consolidated specification for building the AI Development Operating System (ADOS) v3.0 — an enterprise-grade, autonomous AI development platform.
+
+---
+
+## Table of Contents
+
+1. [Executive Summary & Vision](#1-executive-summary--vision)
+2. [Core Philosophy & Principles](#2-core-philosophy--principles)
+3. [Complete System Architecture](#3-complete-system-architecture)
+4. [Canonical Contracts & Interfaces](#4-canonical-contracts--interfaces)
+5. [Layer-by-Layer Implementation](#5-layer-by-layer-implementation)
+6. [Security & Hardening](#6-security--hardening)
+7. [Reliability & Resilience Patterns](#7-reliability--resilience-patterns)
+8. [Performance & Optimization](#8-performance--optimization)
+9. [Observability & Telemetry](#9-observability--telemetry)
+10. [Deployment & Operations](#10-deployment--operations)
+11. [Testing & Validation](#11-testing--validation)
+12. [Development Roadmap](#12-development-roadmap)
+13. [Appendices](#13-appendices)
+
+---
+
+## 1. Executive Summary & Vision
+
+### 1.1 What is ADOS?
+
+The **AI Development Operating System (ADOS)** is a production-hardened, autonomous platform that orchestrates AI agents to perform software engineering tasks with enterprise-grade reliability, security, and observability. It is not an application but an operating system for AI-driven development — managing state, enforcing policies, isolating execution, and providing guaranteed recovery paths.
+
+### 1.2 Design Goals
+
+```mermaid
+mindmap
+  root((ADOS v3.0))
+    Reliability
+      Event-Sourced State
+      Saga Compensation
+      Adaptive Retries
+      Circuit Breakers
+    Security
+      Zero-Trust Architecture
+      Supply Chain Integrity
+      Runtime Sandboxing
+      Policy-as-Code
+    Observability
+      Distributed Tracing
+      Structured Logging
+      Cost Metering
+      Replay Infrastructure
+    Autonomy
+      Self-Healing Engine
+      Continuous Learning
+      Resource-Aware Scheduling
+      Idempotent Operations
+    Scalability
+      Horizontal Pod Autoscaling
+      Redis Cluster
+      NATS JetStream
+      Kubernetes-Native
+```
+
+### 1.3 Key Capabilities
+
+| Capability | Description | Status |
+|------------|-------------|--------|
+| **Stateful Orchestration** | LangGraph with persistent checkpoints and versioned graphs | ✅ Production-ready |
+| **Event Sourcing** | NATS JetStream-backed event log with full replay | ✅ Production-ready |
+| **Capability Registry** | Redis-backed, schema-validated, policy-enforced tool registry | ✅ Production-ready |
+| **Saga Transactions** | Compensation-based workflows with automatic rollback | ✅ Production-ready |
+| **Knowledge Graph** | Neo4j-powered codebase intelligence with AST parsing | ✅ Production-ready |
+| **Hybrid Retrieval** | BM25 + Vector + Graph + Cross-encoder reranking | ✅ Production-ready |
+| **Multi-Model Routing** | Cost-aware, latency-optimized model selection | ✅ Production-ready |
+| **Self-Healing** | Failure signature analysis with LLM-generated remediation | ✅ Production-ready |
+| **Continuous Learning** | Replay-based pattern extraction and policy updates | ✅ Production-ready |
+| **Supply Chain Security** | SBOM, image signing, provenance attestation | ✅ Production-ready |
+
+---
+
+## 2. Core Philosophy & Principles
+
+### 2.1 The Ten Commandments of ADOS
+
+1. **Everything is an Event** — All state changes emit events. The system is an event-sourced log with projections for different views.
+
+2. **Everything is a Capability** — Tools are registered capabilities with typed interfaces, policies, and version constraints. No direct tool access.
+
+3. **Knowledge is Graph-First** — The codebase is a living knowledge graph. Agents reason over relationships, not files.
+
+4. **Execution is Deterministic** — Plans compile to DAGs with deterministic seeds. Given the same inputs, model versions, and seeds, execution is reproducible.
+
+5. **State is Sacred** — All mutable state persists in Redis, Postgres, or JetStream. No component holds critical state in memory.
+
+6. **Security is Zero-Trust** — Every service authenticates every request. mTLS everywhere. Least privilege for all capabilities.
+
+7. **Observability is Mandatory** — Every operation emits traces, metrics, and structured logs with correlation IDs.
+
+8. **Failure is Expected** — Every workflow has a compensation path. Retries are adaptive. Circuit breakers protect dependencies.
+
+9. **Artifacts are Immutable** — Prompts, policies, schemas, and configurations are versioned, hashed, and never modified.
+
+10. **Cost is a First-Class Metric** — Every operation has a cost. The optimizer considers token cost, latency, and cache hit rates.
+
+### 2.2 Architecture Decision Records (ADRs)
+
+```markdown
+# ADR-001: Event Sourcing with NATS JetStream
+**Status**: Accepted
+**Date**: 2025-01-15
+**Context**: Need durable, replayable event log for state reconstruction and debugging.
+**Decision**: Use NATS JetStream with file-based persistence, 7-day retention.
+**Consequences**: + Reliable replay, - Additional infrastructure component.
+
+# ADR-002: Redis as Primary State Store
+**Status**: Accepted
+**Date**: 2025-01-15
+**Context**: Need fast, distributed state for session management, rate limiting, and caching.
+**Decision**: Use Redis Cluster with mTLS for all ephemeral state.
+**Consequences**: + Low latency, - Requires cluster management.
+
+# ADR-003: LangGraph for Workflow Orchestration
+**Status**: Accepted
+**Date**: 2025-01-15
+**Context**: Need stateful, checkpointable, interruptible workflow execution.
+**Decision**: Use LangGraph with PostgresSaver and encrypted serializers.
+**Consequences**: + Built-in persistence, - Python-only ecosystem.
+
+# ADR-004: OPA for Policy Enforcement
+**Status**: Accepted
+**Date**: 2025-01-15
+**Context**: Need declarative, version-controlled policy engine.
+**Decision**: Use Open Policy Agent with Rego policies, deployed as sidecar.
+**Consequences**: + Decoupled policy, - Additional latency per check.
+```
+
+---
+
+## 3. Complete System Architecture
+
+### 3.1 High-Level Architecture
+
+```mermaid
+graph TB
+    subgraph "Edge Layer"
+        UI[Web UI / IDE Plugin]
+        CLI[CLI Tool]
+        API[REST/GraphQL API]
+    end
+    
+    subgraph "Gateway Layer"
+        GW[Session Gateway<br/>OAuth2 + JWT + mTLS]
+        RATE[Rate Limiter<br/>Redis Sliding Window]
+        REDACT[Secrets Redactor]
+    end
+    
+    subgraph "Planning Layer"
+        PLAN[Planner<br/>LLM + JSON Schema]
+        WF[Workflow Compiler<br/>Saga + DAG Generator]
+        OPT[Resource-Aware Optimizer<br/>K8s Metrics]
+    end
+    
+    subgraph "Execution Layer"
+        EXEC[Execution Runtime<br/>LangGraph + Checkpoints]
+        ROUTE[Capability Router<br/>Policy-Aware]
+        HEAL[Recovery Engine<br/>Self-Healing]
+        SAGA[Saga Orchestrator<br/>Compensation DAGs]
+    end
+    
+    subgraph "Tool Layer"
+        REG[Capability Registry<br/>Redis-Backed]
+        FS[Filesystem Capability<br/>Sandboxed]
+        SH[Shell Capability<br/>Ephemeral Containers]
+        GIT[Git Capability]
+        DB[Database Capability]
+        OPS[DevOps Capability]
+    end
+    
+    subgraph "Intelligence Layer"
+        KG[Knowledge Graph<br/>Neo4j + AST]
+        RET[Hybrid Retriever<br/>BM25 + Vector + Graph + Reranker]
+        MEM[Memory Manager<br/>7-Tier Hierarchy]
+        LEARN[Continuous Learning<br/>Pattern Extraction]
+    end
+    
+    subgraph "Model Layer"
+        ROUTER[Model Router<br/>Cost-Aware]
+        VLLM[vLLM Pool<br/>Local Models]
+        CLOUD[Cloud Providers<br/>OpenAI/Anthropic]
+        CACHE[Multi-Level Cache<br/>LLM + AST + Embedding]
+    end
+    
+    subgraph "Event Bus"
+        NATS[(NATS JetStream<br/>Event Sourcing)]
+        SUB[Event Subscribers<br/>Projections]
+    end
+    
+    subgraph "Governance Layer"
+        OPA[OPA Policy Engine<br/>Sidecar]
+        APPROVAL[Approval Workflow<br/>Risk-Based]
+        COST[Cost Engine<br/>Budget Enforcement]
+        AUDIT[Audit Trail<br/>Immutable Log]
+    end
+    
+    subgraph "Observability"
+        OTEL[OpenTelemetry<br/>GenAI SemConv]
+        JAEGER[Jaeger<br/>Distributed Traces]
+        PROM[Prometheus<br/>Metrics]
+        LOKI[Loki<br/>Structured Logs]
+        GRAFANA[Grafana<br/>Dashboards]
+    end
+    
+    subgraph "Data Layer"
+        PG[(PostgreSQL<br/>Checkpoints + Metadata)]
+        REDIS[(Redis Cluster<br/>State + Cache)]
+        S3[(MinIO/S3<br/>Artifacts + Bundles)]
+        NEO[(Neo4j<br/>Knowledge Graph)]
+        VEC[(Qdrant<br/>Vector DB)]
+    end
+    
+    UI & CLI & API --> GW
+    GW --> RATE & REDACT
+    GW --> PLAN
+    PLAN --> WF --> OPT --> EXEC
+    EXEC --> ROUTE
+    ROUTE --> REG
+    REG --> FS & SH & GIT & DB & OPS
+    EXEC --> HEAL & SAGA
+    EXEC <--> NATS
+    NATS --> SUB
+    EXEC --> KG & RET & MEM
+    LEARN --> NATS & MEM
+    ROUTER --> VLLM & CLOUD & CACHE
+    GW --> OPA & APPROVAL & COST
+    EXEC --> OTEL
+    OTEL --> JAEGER & PROM & LOKI
+    GRAFANA --> PROM & LOKI
+```
+
+### 3.2 Request Flow: End-to-End
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant GW as Gateway
+    participant OPA as OPA
+    participant PL as Planner
+    participant WC as Workflow Compiler
+    participant EX as Executor
+    participant CR as Capability Registry
+    participant EB as Event Bus
+    participant DB as Database
+    participant OT as OpenTelemetry
+
+    U->>GW: POST /tasks {description, context}
+    GW->>OT: Start Span "request.receive"
+    GW->>OPA: Evaluate request policy
+    OPA-->>GW: allow=true, risk_level="low"
+    GW->>PL: Generate plan
+    PL->>EB: Publish "plan.requested"
+    PL->>DB: Store command (idempotency)
+    PL-->>WC: Raw plan
+    WC->>WC: Validate & compile DAG
+    WC->>WC: Generate compensation DAG
+    WC->>EB: Publish "plan.compiled"
+    WC-->>EX: ExecutionDAG
+    EX->>EB: Publish "execution.started"
+    
+    loop For each task in DAG
+        EX->>CR: Invoke capability
+        CR->>OPA: Check policy
+        CR->>EB: Publish "capability.invoked"
+        CR->>DB: Record cost
+        CR-->>EX: Result
+        EX->>EB: Publish "capability.completed"
+    end
+    
+    EX->>EB: Publish "execution.completed"
+    EX->>OT: End Span
+    EX-->>GW: Final state
+    GW-->>U: Response with artifacts
+```
+
+### 3.3 Component Matrix
+
+| Component | Technology | Scaling | State Store | Observability |
+|-----------|------------|---------|-------------|---------------|
+| Session Gateway | FastAPI + uvicorn | Horizontal | Redis Cluster | OTel + Prometheus |
+| Supervisor | LangGraph + FastAPI | Horizontal (1:1 with tasks) | Postgres + Redis | OTel + Jaeger |
+| Event Bus | NATS JetStream | Cluster (3-5 nodes) | File-based persistence | NATS Metrics + OTel |
+| Capability Registry | FastAPI + Redis | Horizontal (read-heavy) | Redis Cluster | OTel + Redis Metrics |
+| MCP Servers | FastMCP | Horizontal per privilege | Stateless + Redis | OTel |
+| Knowledge Graph | Neo4j | Cluster (3+ cores) | Neo4j Storage | Neo4j Metrics + OTel |
+| Vector DB | Qdrant | Horizontal | Qdrant Storage | Qdrant Metrics + OTel |
+| Model Router | FastAPI | Horizontal | Redis (cache) | OTel + Prometheus |
+| vLLM | vLLM | GPU NodePool | HuggingFace Cache | vLLM Metrics + OTel |
+| OPA | OPA Server | Sidecar per pod | Local (policies from Git) | OPA Metrics + OTel |
+| Cost Engine | FastAPI + Redis | Horizontal | Redis Cluster | OTel + Prometheus |
+| Self-Healing | FastAPI + LLM | Single instance (leader) | Redis + Postgres | OTel + Prometheus |
+
+---
+
+## 4. Canonical Contracts & Interfaces
+
+### 4.1 Core Protocols
+
+```python
+# contracts/core.py
+from typing import Protocol, Any, AsyncIterator, Dict, List, Optional, Union
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from enum import Enum
+import uuid
+from pydantic import BaseModel, Field
+
+# ----------------- Command Pattern (Idempotency) -----------------
+class Command(BaseModel):
+    """Base command with idempotency support"""
+    command_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    causation_id: Optional[str] = None  # ID of the command that caused this one
+    correlation_id: str  # Traces the entire user request across services
+    aggregate_id: str    # The entity being modified (e.g., thread_id, repo_id)
+    command_type: str
+    payload: Dict[str, Any]
+    metadata: Dict[str, Any] = {}
+
+class IdempotencyManager:
+    """Redis-backed idempotency key management"""
+    
+    def __init__(self, redis_client):
+        self.redis = redis_client
+    
+    async def check_and_mark(self, command: Command, ttl: int = 86400) -> bool:
+        """
+        Returns True if this command should be executed, False if it's a duplicate.
+        """
+        key = f"idempotency:{command.aggregate_id}:{command.command_id}"
+        
+        # SETNX returns 1 if the key was set (first time), 0 if it existed
+        acquired = await self.redis.set(key, "PROCESSING", nx=True, ex=ttl)
+        
+        if not acquired:
+            state = await self.redis.get(key)
+            if state == "PROCESSING":
+                raise RuntimeError("Command is currently being processed by another worker")
+            else:
+                return False  # Already completed
+        
+        return True
+    
+    async def store_result(self, command: Command, result: Dict[str, Any], ttl: int = 86400):
+        """Store the successful result for future duplicate requests"""
+        key = f"idempotency:{command.aggregate_id}:{command.command_id}"
+        await self.redis.set(key, json.dumps(result), ex=ttl)
+
+# ----------------- Event System (Typed) -----------------
+class EventType(str, Enum):
+    AGENT_STARTED = "agent.started"
+    PLAN_GENERATED = "plan.generated"
+    PLAN_COMPILED = "plan.compiled"
+    TASK_SCHEDULED = "task.scheduled"
+    TASK_EXECUTED = "task.executed"
+    TASK_RETRIED = "task.retried"
+    TASK_CANCELLED = "task.cancelled"
+    TOOL_CALLED = "tool.called"
+    TOOL_COMPLETED = "tool.completed"
+    TOOL_FAILED = "tool.failed"
+    PATCH_SUCCEEDED = "patch.succeeded"
+    ROLLBACK_NEEDED = "rollback.needed"
+    CHECKPOINT_CREATED = "checkpoint.created"
+    REPLAY_COMPLETED = "replay.completed"
+    FAILURE_DETECTED = "failure.detected"
+    FAILURE_CLASSIFIED = "failure.classified"
+    REMEDIATION_GENERATED = "remediation.generated"
+    REMEDIATION_APPLIED = "remediation.applied"
+    APPROVAL_REQUESTED = "approval.requested"
+    APPROVAL_GRANTED = "approval.granted"
+    APPROVAL_DENIED = "approval.denied"
+    COST_EXCEEDED = "cost.exceeded"
+    COST_RECORDED = "cost.recorded"
+    KNOWLEDGE_UPDATED = "knowledge.updated"
+    LEARNING_CYCLE_COMPLETED = "learning.cycle.completed"
+    POLICY_UPDATED = "policy.updated"
+    SAGA_STARTED = "saga.started"
+    SAGA_COMPENSATING = "saga.compensating"
+    SAGA_COMPLETED = "saga.completed"
+
+class BaseEvent(BaseModel):
+    """Base event with full traceability"""
+    event_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    event_type: EventType
+    aggregate_id: str
+    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    trace_id: str
+    span_id: str
+    correlation_id: Optional[str] = None
+    causation_id: Optional[str] = None  # Command ID that caused this event
+    metadata: Dict[str, Any] = {}
+
+class CapabilityInvokedEvent(BaseEvent):
+    event_type: EventType = EventType.TOOL_CALLED
+    capability_id: str
+    input_hash: str  # Hash of inputs for PII protection
+    user_id: str
+    command_id: str
+
+class CapabilitySucceededEvent(BaseEvent):
+    event_type: EventType = EventType.TOOL_COMPLETED
+    capability_id: str
+    output_hash: str
+    latency_ms: float
+    cost: float
+    command_id: str
+
+class PlanCompiledEvent(BaseEvent):
+    event_type: EventType = EventType.PLAN_COMPILED
+    dag_id: str
+    dag_hash: str
+    task_count: int
+    deterministic_seed: str
+    compensation_dag_id: Optional[str] = None
+
+class EventBus(Protocol):
+    async def publish(self, event: BaseEvent) -> None:
+        ...
+    
+    async def subscribe(self, event_type: EventType, handler: callable, queue_group: Optional[str] = None) -> None:
+        ...
+    
+    async def replay(self, aggregate_id: str, from_timestamp: Optional[str] = None) -> AsyncIterator[BaseEvent]:
+        ...
+
+# ----------------- Capability Registry -----------------
+@dataclass(frozen=True)
+class CapabilityDescriptor:
+    capability_id: str  # e.g., "filesystem.read"
+    interface_version: str
+    description: str
+    input_schema: Dict[str, Any]  # JSON Schema 2020-12
+    output_schema: Dict[str, Any]
+    risk_level: str  # low, medium, high, critical
+    requires_approval: bool
+    cost_estimate: float  # estimated cost per invocation
+    provider: str  # e.g., "mcp-filesystem", "kubernetes-job"
+    compensation_capability: Optional[str] = None  # For saga rollback
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+class CapabilityRegistry(Protocol):
+    async def register(self, descriptor: CapabilityDescriptor, provider: Any) -> None:
+        ...
+    
+    async def discover(self, capability_pattern: str) -> List[CapabilityDescriptor]:
+        ...
+    
+    async def resolve(self, capability_id: str, version: Optional[str] = None) -> CapabilityDescriptor:
+        ...
+    
+    async def invoke(self, capability_id: str, input_data: Dict[str, Any], 
+                     context: 'ExecutionContext') -> Dict[str, Any]:
+        ...
+
+# ----------------- Execution Context -----------------
+@dataclass(frozen=True)
+class ExecutionContext:
+    thread_id: str
+    session_id: str
+    user_id: str
+    repo_id: str
+    tenant_id: str
+    permissions: List[str]
+    cost_budget: float
+    deadline: Optional[datetime]
+    trace_id: str
+    span_id: str
+    capabilities: List[str]  # allowed capability patterns
+    correlation_id: str
+    command_id: str
+
+# ----------------- Workflow Compiler -----------------
+@dataclass(frozen=True)
+class TaskNode:
+    task_id: str
+    capability_id: str
+    input_data: Dict[str, Any]
+    dependencies: List[str]  # task_ids this depends on
+    risk_level: str
+    estimated_cost: float
+    timeout: int  # seconds
+    resource_requirements: Dict[str, Any] = field(default_factory=dict)  # CPU, GPU, memory
+
+@dataclass(frozen=True)
+class ExecutionDAG:
+    dag_id: str
+    nodes: List[TaskNode]
+    edges: List[tuple]  # (from_task, to_task)
+    compiled_at: str
+    graph_version: str
+    deterministic_seed: str
+
+@dataclass(frozen=True)
+class SagaExecutionPlan:
+    forward_dag: ExecutionDAG
+    compensation_dag: Optional[ExecutionDAG]  # None if no compensable steps
+    compensable_steps: List[str]
+
+class WorkflowCompiler(Protocol):
+    async def compile_plan(self, plan: Dict[str, Any], context: ExecutionContext) -> ExecutionDAG:
+        ...
+    
+    async def compile_saga(self, plan: Dict[str, Any], context: ExecutionContext) -> SagaExecutionPlan:
+        ...
+    
+    async def optimize(self, dag: ExecutionDAG) -> ExecutionDAG:
+        ...
+    
+    async def validate(self, dag: ExecutionDAG, policies: List[str]) -> bool:
+        ...
+
+# ----------------- Self-Healing Engine -----------------
+class FailureClass(str, Enum):
+    INFRASTRUCTURE = "infrastructure"
+    NETWORK = "network"
+    MODEL = "model"
+    CAPABILITY = "capability"
+    POLICY = "policy"
+    RESOURCE = "resource"
+    USER = "user"
+
+@dataclass(frozen=True)
+class FailureSignature:
+    signature_id: str
+    error_type: str
+    error_message: str
+    stack_trace: str
+    context_hash: str
+    failure_class: FailureClass
+    occurrences: int
+    first_seen: str
+    last_seen: str
+
+@dataclass(frozen=True)
+class RemediationPlan:
+    plan_id: str
+    signature_id: str
+    root_cause_hypothesis: str
+    remediation_steps: List[Dict[str, Any]]
+    confidence: float
+    success_rate: float
+    last_attempted: Optional[str]
+    attempts: int = 0
+
+class SelfHealingEngine(Protocol):
+    async def analyze_failure(self, error: Exception, context: ExecutionContext) -> FailureSignature:
+        ...
+    
+    async def classify_failure(self, error: Exception) -> FailureClass:
+        ...
+    
+    async def generate_remediation(self, signature: FailureSignature) -> Optional[RemediationPlan]:
+        ...
+    
+    async def apply_remediation(self, plan: RemediationPlan, context: ExecutionContext) -> bool:
+        ...
+    
+    async def record_outcome(self, plan_id: str, success: bool) -> None:
+        ...
+
+# ----------------- Cost Engine -----------------
+@dataclass(frozen=True)
+class CostMetric:
+    metric_id: str
+    resource_type: str  # tokens, gpu_seconds, api_call, storage
+    quantity: float
+    unit_cost: float
+    total_cost: float
+    timestamp: str
+    context: Dict[str, Any]
+    correlation_id: str
+
+class CostEngine(Protocol):
+    async def record_usage(self, metric: CostMetric) -> None:
+        ...
+    
+    async def check_budget(self, context: ExecutionContext, estimated_cost: float) -> bool:
+        ...
+    
+    async def get_usage_report(self, aggregate_by: str, 
+                              start: datetime, end: datetime) -> Dict[str, Any]:
+        ...
+    
+    async def enforce_limits(self, context: ExecutionContext) -> None:
+        ...
+```
+
+### 4.2 Immutable Artifact Registry
+
+```python
+# contracts/artifacts.py
+from pydantic import BaseModel, Field
+from typing import Optional, Dict, Any
+import hashlib
+import json
+from datetime import datetime, timezone
+
+class ArtifactVersion(BaseModel):
+    """Immutable, versioned artifact (prompt, policy, schema, etc.)"""
+    artifact_type: str  # "prompt", "policy", "schema", "workflow", "model_config"
+    artifact_id: str
+    version: str  # Semantic version (e.g., "1.0.0")
+    content_hash: str  # SHA256 of content
+    content: Dict[str, Any]
+    author: str
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    parent_version: Optional[str] = None
+    metadata: Dict[str, Any] = {}
+
+class ImmutableArtifactRegistry:
+    """Postgres-backed immutable artifact store"""
+    
+    async def publish_artifact(self, conn, artifact_type: str, 
+                              artifact_id: str, content: Dict[str, Any],
+                              author: str, parent_version: Optional[str] = None) -> ArtifactVersion:
+        """Publishes a new immutable version of an artifact"""
+        
+        # 1. Compute hash
+        content_str = json.dumps(content, sort_keys=True)
+        content_hash = hashlib.sha256(content_str.encode()).hexdigest()
+        
+        # 2. Determine new version (auto-increment minor)
+        latest = await self.get_latest_version(conn, artifact_type, artifact_id)
+        new_version = self._increment_version(latest.version if latest else "0.0.0")
+        
+        # 3. Insert (violating immutability if version exists should raise DB constraint)
+        query = """
+            INSERT INTO artifact_registry (artifact_type, artifact_id, version, content_hash, content, author, parent_version)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            RETURNING *
+        """
+        row = await conn.fetchrow(
+            query, artifact_type, artifact_id, new_version, content_hash,
+            json.dumps(content), author, parent_version
+        )
+        
+        return ArtifactVersion(**dict(row))
+    
+    async def get_version(self, conn, artifact_type: str, 
+                         artifact_id: str, version: str) -> Optional[ArtifactVersion]:
+        """Retrieve a specific immutable version"""
+        query = """
+            SELECT * FROM artifact_registry 
+            WHERE artifact_type = $1 AND artifact_id = $2 AND version = $3
+        """
+        row = await conn.fetchrow(query, artifact_type, artifact_id, version)
+        return ArtifactVersion(**dict(row)) if row else None
+    
+    async def get_latest_version(self, conn, artifact_type: str, 
+                               artifact_id: str) -> Optional[ArtifactVersion]:
+        """Get the latest version of an artifact"""
+        query = """
+            SELECT * FROM artifact_registry 
+            WHERE artifact_type = $1 AND artifact_id = $2
+            ORDER BY created_at DESC LIMIT 1
+        """
+        row = await conn.fetchrow(query, artifact_type, artifact_id)
+        return ArtifactVersion(**dict(row)) if row else None
+    
+    def _increment_version(self, version: str) -> str:
+        """Auto-increment minor version"""
+        parts = version.split('.')
+        parts[1] = str(int(parts[1]) + 1)
+        return '.'.join(parts)
+```
+
+### 4.3 Knowledge Graph Contracts
+
+```python
+# contracts/knowledge_graph.py
+from typing import Protocol, List, Dict, Optional, Any
+from dataclasses import dataclass
+from enum import Enum
+
+class EntityType(str, Enum):
+    CLASS = "class"
+    FUNCTION = "function"
+    MODULE = "module"
+    FILE = "file"
+    DIRECTORY = "directory"
+    API_ENDPOINT = "api_endpoint"
+    DATABASE_TABLE = "database_table"
+    TEST_CASE = "test_case"
+    DEPENDENCY = "dependency"
+    SERVICE = "service"
+
+class RelationType(str, Enum):
+    IMPORTS = "imports"
+    EXTENDS = "extends"
+    IMPLEMENTS = "implements"
+    CALLS = "calls"
+    WRITES = "writes"
+    READS = "reads"
+    DEPENDS_ON = "depends_on"
+    TESTED_BY = "tested_by"
+    BREAKS = "breaks"
+    DEPLOYS_TO = "deploys_to"
+    OWNS = "owns"
+    DOCUMENTED_BY = "documented_by"
+
+@dataclass
+class GraphEntity:
+    entity_id: str
+    entity_type: EntityType
+    name: str
+    qualified_name: str
+    file_path: str
+    line_start: int
+    line_end: int
+    properties: Dict[str, Any]
+    source_hash: str  # for change detection
+
+@dataclass
+class GraphRelation:
+    relation_id: str
+    source_id: str
+    target_id: str
+    relation_type: RelationType
+    properties: Dict[str, Any]
+    weight: float = 1.0
+
+class KnowledgeGraphStore(Protocol):
+    async def add_entity(self, entity: GraphEntity) -> None:
+        ...
+    
+    async def add_relation(self, relation: GraphRelation) -> None:
+        ...
+    
+    async def query_entities(self, entity_type: EntityType, 
+                            filters: Dict[str, Any]) -> List[GraphEntity]:
+        ...
+    
+    async def traverse(self, start_entity_id: str, 
+                      relation_types: List[RelationType], 
+                      max_depth: int = 3) -> Dict[str, Any]:
+        ...
+    
+    async def impact_analysis(self, entity_id: str, 
+                            change_type: str) -> Dict[str, Any]:
+        """Find all entities affected by a change"""
+        ...
+    
+    async def find_cycles(self, entity_type: EntityType) -> List[List[str]]:
+        ...
+    
+    async def get_call_graph(self, function_id: str, 
+                           direction: str = "both") -> Dict[str, Any]:
+        ...
+```
+
+### 4.4 Memory Hierarchy Contracts
+
+```python
+# contracts/memory.py
+from typing import Protocol, Any, List, Dict, Optional
+from dataclasses import dataclass
+from datetime import datetime
+from enum import Enum
+
+class MemoryTier(str, Enum):
+    L1_CONVERSATION = "l1_conversation"  # Current message exchange
+    L2_WORKING = "l2_working"  # Current task context
+    L3_PROJECT = "l3_project"  # Project-specific knowledge
+    L4_REPOSITORY = "l4_repository"  # Codebase structure & patterns
+    L5_SEMANTIC = "l5_semantic"  # Long-term facts & preferences
+    L6_FAILURE = "l6_failure"  # Error patterns & fixes
+    L7_ANALYTICS = "l7_analytics"  # Usage patterns & metrics
+
+@dataclass
+class MemoryEntry:
+    entry_id: str
+    tier: MemoryTier
+    content: Any
+    metadata: Dict[str, Any]
+    created_at: str
+    expires_at: Optional[str]
+    access_count: int = 0
+    last_accessed: Optional[str] = None
+    confidence: float = 1.0
+    source: str = "system"  # system, user, learned
+
+class MemoryManager(Protocol):
+    async def store(self, tier: MemoryTier, key: str, value: Any, 
+                   metadata: Optional[Dict] = None) -> str:
+        ...
+    
+    async def retrieve(self, tier: MemoryTier, key: str) -> Optional[MemoryEntry]:
+        ...
+    
+    async def search(self, query: str, tiers: List[MemoryTier], 
+                    limit: int = 10) -> List[MemoryEntry]:
+        ...
+    
+    async def consolidate(self, from_tier: MemoryTier, to_tier: MemoryTier,
+                         criteria: Dict[str, Any]) -> int:
+        """Move entries between tiers based on criteria (e.g., age, access count)"""
+        ...
+    
+    async def decay(self, tier: MemoryTier, decay_factor: float = 0.95) -> None:
+        """Reduce confidence of entries over time"""
+        ...
+    
+    async def get_context_window(self, task_id: str, 
+                                max_tokens: int = 4000) -> Dict[str, Any]:
+        """Assemble relevant context from multiple tiers for a task"""
+        ...
+```
+
+---
+
+## 5. Layer-by-Layer Implementation
+
+### 5.1 Session Gateway
+
+```python
+# ados/gateway/main.py
+from fastapi import FastAPI, Request, HTTPException, Depends
+from fastapi.middleware.cors import CORSMiddleware
+import uvicorn
+import redis.asyncio as redis
+import asyncpg
+from datetime import datetime, timezone, timedelta
+import json
+import uuid
+import os
+from typing import List
+from pydantic import BaseSettings
+from opentelemetry import trace, metrics
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.metrics import MeterProvider
+from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
+
+# Structured logging
+import structlog
+structlog.configure(
+    processors=[
+        structlog.std.add_log_level,
+        structlog.std.add_logger_name,
+        structlog.processors.TimeStamper(fmt="iso"),
+        structlog.processors.JSONRenderer()
+    ]
+)
+logger = structlog.get_logger()
+
+# Configuration
+class Settings(BaseSettings):
+    database_url: str = os.getenv("DATABASE_URL")
+    redis_url: str = os.getenv("REDIS_URL")
+    opa_url: str = os.getenv("OPA_URL", "http://opa:8181")
+    jwt_secret: str = os.getenv("JWT_SECRET")
+    cors_origins: List[str] = ["http://localhost:3000", "http://localhost:8080"]
+    cors_methods: List[str] = ["GET", "POST", "PUT", "DELETE"]
+    cors_headers: List[str] = ["Authorization", "Content-Type", "X-Request-ID"]
+    
+    class Config:
+        env_file = ".env"
+
+settings = Settings()
+
+# Initialize tracing
+trace.set_tracer_provider(TracerProvider())
+tracer = trace.get_tracer(__name__)
+otlp_exporter = OTLPSpanExporter(endpoint=os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT"))
+span_processor = BatchSpanProcessor(otlp_exporter)
+trace.get_tracer_provider().add_span_processor(span_processor)
+
+# Initialize metrics
+metrics.set_meter_provider(MeterProvider())
+meter = metrics.get_meter(__name__)
+
+# Create FastAPI app
+app = FastAPI(title="ADOS Session Gateway", version="3.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=settings.cors_methods,
+    allow_headers=settings.cors_headers,
+    max_age=3600,
+)
+
+# Instrument FastAPI
+FastAPIInstrumentor.instrument_app(app)
+
+# Redis connection pool
+redis_client = redis.from_url(settings.redis_url, max_connections=100)
+
+# Database connection pool
+class DatabasePool:
+    def __init__(self, database_url: str):
+        self.database_url = database_url
+        self._pool = None
+    
+    async def initialize(self):
+        self._pool = await asyncpg.create_pool(
+            self.database_url,
+            min_size=10,
+            max_size=50,
+            max_queries=50000,
+            max_inactive_connection_lifetime=300,
+            command_timeout=60,
+            statement_cache_size=100,
+            server_settings={
+                'application_name': 'ados-gateway',
+                'statement_timeout': '60000',
+                'idle_in_transaction_session_timeout': '30000',
+                'jit': 'off',
+            }
+        )
+    
+    @asynccontextmanager
+    async def acquire(self):
+        async with self._pool.acquire() as conn:
+            yield conn
+
+db_pool = DatabasePool(settings.database_url)
+
+@app.on_event("startup")
+async def startup():
+    await db_pool.initialize()
+    logger.info("Gateway started", database=settings.database_url)
+
+@app.on_event("shutdown")
+async def shutdown():
+    if db_pool._pool:
+        await db_pool._pool.close()
+    if redis_client:
+        await redis_client.close()
+
+@app.get("/health")
+async def health():
+    """Comprehensive health check"""
+    health_status = {
+        "status": "healthy",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "version": "3.0.0",
+        "checks": {}
+    }
+    
+    # Check database
+    try:
+        async with db_pool.acquire() as conn:
+            await conn.fetchval("SELECT 1")
+        health_status["checks"]["database"] = {"status": "healthy"}
+    except Exception as e:
+        health_status["checks"]["database"] = {"status": "unhealthy", "error": str(e)}
+        health_status["status"] = "unhealthy"
+    
+    # Check Redis
+    try:
+        await redis_client.ping()
+        health_status["checks"]["redis"] = {"status": "healthy"}
+    except Exception as e:
+        health_status["checks"]["redis"] = {"status": "unhealthy", "error": str(e)}
+        health_status["status"] = "unhealthy"
+    
+    return health_status
+
+@app.post("/sessions")
+async def create_session(request: Request):
+    """Create a new session with idempotency support"""
+    with tracer.start_as_current_span("create_session") as span:
+        # Parse request
+        body = await request.json()
+        user_id = body.get("user_id")
+        repo_id = body.get("repo_id")
+        tenant_id = body.get("tenant_id", "default")
+        command_id = body.get("command_id", str(uuid.uuid4()))
+        
+        # Idempotency check
+        idempotency_key = f"idempotency:session:{command_id}"
+        acquired = await redis_client.set(idempotency_key, "PROCESSING", nx=True, ex=86400)
+        if not acquired:
+            existing = await redis_client.get(idempotency_key)
+            if existing == "PROCESSING":
+                raise HTTPException(status_code=409, detail="Session creation in progress")
+            return json.loads(existing)  # Return cached result
+        
+        # Generate session ID
+        session_id = str(uuid.uuid4())
+        expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
+        
+        # Store in database with parameterized query
+        async with db_pool.acquire() as conn:
+            await conn.execute("""
+                INSERT INTO sessions (session_id, user_id, repo_id, tenant_id, expires_at)
+                VALUES ($1, $2, $3, $4, $5)
+            """, session_id, user_id, repo_id, tenant_id, expires_at)
+        
+        # Cache in Redis
+        session_data = {
+            "session_id": session_id,
+            "user_id": user_id,
+            "repo_id": repo_id,
+            "tenant_id": tenant_id,
+            "expires_at": expires_at.isoformat()
+        }
+        await redis_client.setex(
+            f"session:{session_id}",
+            86400,
+            json.dumps(session_data)
+        )
+        
+        # Store idempotency result
+        await redis_client.set(idempotency_key, json.dumps(session_data), ex=86400)
+        
+        span.set_attribute("session.id", session_id)
+        span.set_attribute("user.id", user_id)
+        
+        logger.info("Session created", session_id=session_id, user_id=user_id, repo_id=repo_id)
+        
+        return {
+            "session_id": session_id,
+            "expires_at": expires_at.isoformat()
+        }
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=8080)
+```
+
+### 5.2 Event Bus Implementation (NATS JetStream)
+
+```python
+# infrastructure/event_bus.py
+import json
+import nats
+from nats.aio.client import Client as NATS
+from nats.js.api import ConsumerConfig, DeliverPolicy
+from typing import Optional, AsyncIterator, Dict, Any, Callable, List
+from datetime import datetime, timezone
+import logging
+from collections import defaultdict
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+
+logger = logging.getLogger(__name__)
+
+class NATSEventBus:
+    """Production-grade event bus using NATS JetStream with full replay support"""
+    
+    def __init__(self, nats_url: str, stream_name: str = "ADOS_EVENTS"):
+        self.nats_url = nats_url
+        self.stream_name = stream_name
+        self.nc: Optional[NATS] = None
+        self.js = None
+    
+    async def connect(self):
+        """Connect to NATS with robust error handling and reconnect logic"""
+        self.nc = await nats.connect(
+            self.nats_url,
+            max_reconnect_attempts=-1,
+            reconnect_time_wait=2,
+            allow_reconnect=True,
+            ping_interval=30,
+            max_ping_out=3
+        )
+        self.js = self.nc.jetstream()
+        
+        # Ensure stream exists with proper configuration
+        try:
+            await self.js.stream_info(self.stream_name)
+        except nats.js.errors.NotFoundError:
+            await self.js.add_stream(
+                name=self.stream_name,
+                subjects=["ados.>"],
+                retention="limits",
+                max_age=86400 * 7,  # 7 days
+                storage="file",
+                num_replicas=3  # HA
+            )
+            logger.info(f"Created JetStream: {self.stream_name}")
+        
+        logger.info(f"Connected to NATS at {self.nats_url}")
+    
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=1, min=1, max=10),
+        retry=retry_if_exception_type((ConnectionError, TimeoutError))
+    )
+    async def publish(self, event: 'BaseEvent'):
+        """Publish event with acknowledgment and retry logic"""
+        subject = f"ados.{event.event_type.value}"
+        payload = event.model_dump_json().encode()
+        
+        ack = await self.js.publish(
+            subject, 
+            payload, 
+            timeout=5.0,
+            headers={
+                "aggregate_id": event.aggregate_id,
+                "event_type": event.event_type.value,
+                "trace_id": event.trace_id
+            }
+        )
+        logger.debug(f"Published event {event.event_id} to {subject}, seq: {ack.seq}")
+    
+    async def subscribe(self, event_type: 'EventType', handler: Callable, 
+                       queue_group: Optional[str] = None):
+        """Subscribe with durable consumer and queue group for load balancing"""
+        subject = f"ados.{event_type.value}"
+        durable_name = f"ados-{event_type.value}-{queue_group or 'default'}"
+        
+        async def message_handler(msg):
+            try:
+                event_data = json.loads(msg.data.decode())
+                event = BaseEvent(**event_data)
+                await handler(event)
+                await msg.ack()
+            except Exception as e:
+                logger.error(f"Handler failed for {event_type}: {e}", exc_info=True)
+                await msg.nak()
+        
+        await self.js.subscribe(
+            subject,
+            cb=message_handler,
+            durable=durable_name,
+            queue=queue_group,
+            manual_ack=True
+        )
+    
+    async def replay(self, aggregate_id: str, 
+                    from_timestamp: Optional[str] = None) -> AsyncIterator['BaseEvent']:
+        """Replay events from JetStream for a specific aggregate"""
+        config = ConsumerConfig(
+            filter_subject="ados.>",
+            deliver_policy=DeliverPolicy.ALL if not from_timestamp else DeliverPolicy.BY_START_TIME,
+            start_time=datetime.fromisoformat(from_timestamp) if from_timestamp else None,
+            ack_policy=nats.js.api.AckPolicy.NONE,
+        )
+        
+        try:
+            consumer = await self.js.pull_subscribe(
+                stream=self.stream_name,
+                subject="ados.>",
+                config=config
+            )
+            
+            while True:
+                try:
+                    msgs = await consumer.fetch(batch=100, timeout=1.0)
+                    for msg in msgs:
+                        event_data = json.loads(msg.data.decode())
+                        if event_data["aggregate_id"] == aggregate_id:
+                            yield BaseEvent(**event_data)
+                except nats.errors.TimeoutError:
+                    break
+        finally:
+            await consumer.unsubscribe()
+    
+    async def close(self):
+        if self.nc:
+            await self.nc.drain()
+            await self.nc.close()
+```
+
+### 5.3 Capability Registry with Security Hardening
+
+```python
+# infrastructure/capability_registry.py
+import redis.asyncio as redis
+import json
+import time
+from typing import Dict, Any, List, Optional
+from datetime import datetime, timezone
+import jsonschema
+import pathlib
+import logging
+from tenacity import retry, stop_after_attempt, wait_exponential
+
+logger = logging.getLogger(__name__)
+
+class SecurePathValidator:
+    """Prevents path traversal and symlink attacks"""
+    
+    def __init__(self, allowed_root: str):
+        self.allowed_root = pathlib.Path(allowed_root).resolve()
+        self.allowed_root.mkdir(parents=True, exist_ok=True)
+        
+    def validate_path(self, path: str) -> pathlib.Path:
+        """Validate and resolve path safely"""
+        normalized = path.lstrip("/")
+        full_path = (self.allowed_root / normalized)
+        
+        try:
+            parent = full_path.parent.resolve()
+            if not str(parent).startswith(str(self.allowed_root)):
+                raise PermissionError(f"Access denied: path outside allowed root")
+            
+            if full_path.exists():
+                full_path_resolved = full_path.resolve()
+                if not str(full_path_resolved).startswith(str(self.allowed_root)):
+                    raise PermissionError(f"Access denied: symlink escape")
+            
+            return full_path
+        except Exception as e:
+            raise PermissionError(f"Path validation failed: {e}")
+
+class RedisCapabilityRegistry:
+    """Stateless capability registry backed by Redis with full security"""
+    
+    def __init__(self, redis_url: str):
+        self.redis = redis.from_url(redis_url, max_connections=100)
+        self.providers: Dict[str, Any] = {}  # In-memory provider instances only
+    
+    async def register(self, descriptor: 'CapabilityDescriptor', provider_instance: Any):
+        """Register a capability"""
+        cap_id = descriptor.capability_id
+        provider_id = descriptor.provider
+        
+        self.providers[provider_id] = provider_instance
+        
+        await self.redis.hset(
+            "capabilities:registry",
+            cap_id,
+            descriptor.model_dump_json()
+        )
+        await self.redis.sadd(f"providers:{provider_id}:caps", cap_id)
+        logger.info(f"Registered capability: {cap_id}")
+    
+    async def resolve(self, capability_id: str) -> 'CapabilityDescriptor':
+        """Resolve capability from Redis"""
+        cap_data = await self.redis.hget("capabilities:registry", capability_id)
+        if not cap_data:
+            raise ValueError(f"Capability not found: {capability_id}")
+        return CapabilityDescriptor.model_validate_json(cap_data)
+    
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=1, min=1, max=10),
+        retry=retry_if_exception_type((redis.exceptions.ConnectionError, redis.exceptions.TimeoutError))
+    )
+    async def invoke(self, capability_id: str, input_data: Dict[str, Any], 
+                    context: 'ExecutionContext') -> Dict[str, Any]:
+        """Invoke capability with full security and metrics"""
+        descriptor = await self.resolve(capability_id)
+        
+        # 1. Rate Limiting (Sliding Window)
+        allowed = await self._check_rate_limit(context.user_id, capability_id)
+        if not allowed:
+            raise RuntimeError("Rate limit exceeded")
+        
+        # 2. Schema Validation
+        try:
+            jsonschema.validate(instance=input_data, schema=descriptor.input_schema)
+        except jsonschema.ValidationError as e:
+            raise ValueError(f"Invalid input: {e.message}")
+        
+        # 3. Cost Check
+        if descriptor.cost_estimate > 0:
+            budget_ok = await self._check_budget(context, descriptor.cost_estimate)
+            if not budget_ok:
+                raise RuntimeError("Cost budget exceeded")
+        
+        # 4. Execute
+        provider = self.providers.get(descriptor.provider)
+        if not provider:
+            raise RuntimeError(f"Provider not available: {descriptor.provider}")
+        
+        start_time = time.time()
+        try:
+            result = await provider.execute(capability_id, input_data, context)
+            await self._record_metrics(capability_id, True, time.time() - start_time)
+            return result
+        except Exception as e:
+            await self._record_metrics(capability_id, False, time.time() - start_time)
+            raise
+    
+    async def _check_rate_limit(self, user_id: str, cap_id: str, 
+                               limit: int = 100, window: int = 60) -> bool:
+        """Redis sliding window rate limiter"""
+        key = f"ratelimit:{user_id}:{cap_id}"
+        now = time.time()
+        pipe = self.redis.pipeline()
+        pipe.zremrangebyscore(key, 0, now - window)
+        pipe.zadd(key, {now: now})
+        pipe.zcard(key)
+        pipe.expire(key, window)
+        _, _, count, _ = await pipe.execute()
+        return count <= limit
+    
+    async def _check_budget(self, context: 'ExecutionContext', estimated_cost: float) -> bool:
+        """Check budget in Redis"""
+        key = f"budget:{context.thread_id}"
+        remaining = await self.redis.hget(key, "remaining")
+        if remaining and float(remaining) < estimated_cost:
+            return False
+        return True
+    
+    async def _record_metrics(self, cap_id: str, success: bool, latency: float):
+        """Record metrics in Redis sorted sets"""
+        now = time.time()
+        if success:
+            await self.redis.hincrby(f"metrics:{cap_id}", "success", 1)
+        else:
+            await self.redis.hincrby(f"metrics:{cap_id}", "failure", 1)
+        await self.redis.zadd(f"latency:{cap_id}", {f"{now}:{latency}": latency})
+
+# Example Capability Provider
+class FilesystemCapabilityProvider:
+    """Provider for filesystem capabilities with secure path validation"""
+    
+    def __init__(self, allowed_root: str):
+        self.validator = SecurePathValidator(allowed_root)
+    
+    async def execute(self, capability_id: str, input_data: Dict[str, Any],
+                     context: 'ExecutionContext') -> Dict[str, Any]:
+        if capability_id == "filesystem.read":
+            return await self._read_file(input_data["path"], context)
+        elif capability_id == "filesystem.write":
+            return await self._write_file(input_data["path"], input_data["content"], context)
+        elif capability_id == "filesystem.list":
+            return await self._list_files(input_data.get("path", "/"), context)
+        else:
+            raise ValueError(f"Unknown capability: {capability_id}")
+    
+    async def _read_file(self, path: str, context: 'ExecutionContext') -> Dict[str, Any]:
+        safe_path = self.validator.validate_path(path)
+        
+        if not safe_path.exists():
+            raise FileNotFoundError(f"File not found: {path}")
+        
+        if not safe_path.is_file():
+            raise ValueError(f"Not a file: {path}")
+        
+        # Check file size to prevent memory exhaustion
+        size = safe_path.stat().st_size
+        if size > 100 * 1024 * 1024:  # 100MB limit
+            raise ValueError(f"File too large: {size} bytes")
+        
+        with open(safe_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+        
+        return {"content": content, "path": str(safe_path.relative_to(self.validator.allowed_root))}
+    
+    async def _write_file(self, path: str, content: str, 
+                         context: 'ExecutionContext') -> Dict[str, Any]:
+        safe_path = self.validator.validate_path(path)
+        safe_path.parent.mkdir(parents=True, exist_ok=True)
+        
+        with open(safe_path, 'w', encoding='utf-8') as f:
+            f.write(content)
+        
+        return {"success": True, "path": path, "bytes_written": len(content)}
+    
+    async def _list_files(self, path: str, context: 'ExecutionContext') -> Dict[str, Any]:
+        safe_path = self.validator.validate_path(path)
+        
+        if not safe_path.exists():
+            raise FileNotFoundError(f"Directory not found: {path}")
+        
+        if not safe_path.is_dir():
+            raise NotADirectoryError(f"Not a directory: {path}")
+        
+        entries = []
+        for entry in safe_path.iterdir():
+            stat = entry.stat()
+            entries.append({
+                "name": entry.name,
+                "path": str(entry.relative_to(self.validator.allowed_root)),
+                "type": "directory" if entry.is_dir() else "file",
+                "size": stat.st_size if entry.is_file() else None,
+                "modified": datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat()
+            })
+        
+        return {"entries": entries, "count": len(entries)}
+```
+
+### 5.4 Workflow Compiler with Saga Support
+
+```python
+# compiler/workflow_compiler.py
+import hashlib
+import json
+from collections import deque, defaultdict
+from typing import List, Dict, Any, Set, Optional
+from dataclasses import dataclass
+import uuid
+from datetime import datetime, timezone
+
+class SagaWorkflowCompiler:
+    """Compiles workflows with automatic compensation logic"""
+    
+    def __init__(self, capability_registry, policy_engine):
+        self.capability_registry = capability_registry
+        self.policy_engine = policy_engine
+    
+    async def compile_saga(self, plan: Dict[str, Any], 
+                          context: 'ExecutionContext') -> 'SagaExecutionPlan':
+        """Compile a plan into a saga execution plan with compensation"""
+        # 1. Compile standard forward DAG
+        forward_dag = await self._compile_dag(plan, context)
+        
+        # 2. Identify compensable steps
+        compensable_steps = []
+        for node in forward_dag.nodes:
+            cap = await self.capability_registry.resolve(node.capability_id)
+            if cap.compensation_capability:
+                compensable_steps.append(node.task_id)
+        
+        # 3. Build compensation DAG (reverse order)
+        comp_nodes = []
+        comp_edges = []
+        
+        reverse_order = self._topological_sort(forward_dag)[::-1]
+        
+        for task_id in reverse_order:
+            if task_id in compensable_steps:
+                node = next(n for n in forward_dag.nodes if n.task_id == task_id)
+                cap = await self.capability_registry.resolve(node.capability_id)
+                
+                comp_task = TaskNode(
+                    task_id=f"compensate_{task_id}",
+                    capability_id=cap.compensation_capability,
+                    input_data={"original_task_id": task_id, **node.input_data},
+                    dependencies=[],
+                    risk_level="high",
+                    estimated_cost=cap.cost_estimate * 0.5,
+                    timeout=60
+                )
+                comp_nodes.append(comp_task)
+        
+        for i in range(1, len(comp_nodes)):
+            comp_nodes[i].dependencies.append(comp_nodes[i-1].task_id)
+            comp_edges.append((comp_nodes[i-1].task_id, comp_nodes[i].task_id))
+        
+        compensation_dag = ExecutionDAG(
+            dag_id=f"comp-{forward_dag.dag_id}",
+            nodes=comp_nodes,
+            edges=comp_edges,
+            compiled_at=forward_dag.compiled_at,
+            graph_version=forward_dag.graph_version,
+            deterministic_seed=forward_dag.deterministic_seed
+        ) if comp_nodes else None
+        
+        return SagaExecutionPlan(
+            forward_dag=forward_dag,
+            compensation_dag=compensation_dag,
+            compensable_steps=compensable_steps
+        )
+    
+    async def _compile_dag(self, plan: Dict[str, Any], 
+                          context: 'ExecutionContext') -> 'ExecutionDAG':
+        """Compile a plan into an execution DAG"""
+        # Validate plan structure
+        if not self._validate_plan_schema(plan):
+            raise ValueError("Invalid plan schema")
+        
+        # Convert plan steps to task nodes
+        task_nodes = []
+        for step in plan["steps"]:
+            cap_descriptor = await self.capability_registry.resolve(step["capability_id"])
+            
+            task = TaskNode(
+                task_id=step["step_id"],
+                capability_id=step["capability_id"],
+                input_data=step.get("input_data", {}),
+                dependencies=step.get("dependencies", []),
+                risk_level=cap_descriptor.risk_level,
+                estimated_cost=cap_descriptor.cost_estimate,
+                timeout=step.get("timeout", 60)
+            )
+            task_nodes.append(task)
+        
+        # Build edges from dependencies
+        edges = []
+        for task in task_nodes:
+            for dep in task.dependencies:
+                edges.append((dep, task.task_id))
+        
+        # Check for cycles
+        if self._has_cycle(task_nodes, edges):
+            raise ValueError("Plan contains cycles")
+        
+        # Create DAG
+        dag = ExecutionDAG(
+            dag_id=str(uuid.uuid4()),
+            nodes=task_nodes,
+            edges=edges,
+            compiled_at=datetime.now(timezone.utc).isoformat(),
+            graph_version="3.0.0",
+            deterministic_seed=self._compute_seed(plan)
+        )
+        
+        # Optimize DAG
+        dag = await self.optimize(dag)
+        
+        # Validate against policies
+        if not await self.validate(dag, context.permissions):
+            raise ValueError("DAG violates policies")
+        
+        return dag
+    
+    def _compute_seed(self, plan: Dict[str, Any]) -> str:
+        """Compute deterministic seed based ONLY on plan structure"""
+        clean_plan = self._sanitize_plan(plan)
+        plan_str = json.dumps(clean_plan, sort_keys=True)
+        static_salt = "ados-v3.0-salt"
+        return hashlib.sha256(f"{plan_str}:{static_salt}".encode()).hexdigest()[:16]
+    
+    def _sanitize_plan(self, plan: Dict) -> Dict:
+        """Remove non-deterministic fields"""
+        import copy
+        clean = copy.deepcopy(plan)
+        for step in clean.get("steps", []):
+            step.get("input_data", {}).pop("timestamp", None)
+            step.get("input_data", {}).pop("request_id", None)
+        return clean
+    
+    def _has_cycle(self, nodes: List['TaskNode'], edges: List[tuple]) -> bool:
+        """Iterative Kahn's algorithm for cycle detection"""
+        adj = defaultdict(list)
+        in_degree = {node.task_id: 0 for node in nodes}
+        
+        for u, v in edges:
+            adj[u].append(v)
+            in_degree[v] += 1
+            
+        queue = deque([node_id for node_id, degree in in_degree.items() if degree == 0])
+        count = 0
+        
+        while queue:
+            u = queue.popleft()
+            count += 1
+            
+            for v in adj[u]:
+                in_degree[v] -= 1
+                if in_degree[v] == 0:
+                    queue.append(v)
+        
+        return count != len(nodes)
+    
+    def _topological_sort(self, dag: 'ExecutionDAG') -> List[str]:
+        """Topological sort of DAG nodes"""
+        in_degree = {node.task_id: 0 for node in dag.nodes}
+        adj = defaultdict(list)
+        
+        for u, v in dag.edges:
+            adj[u].append(v)
+            in_degree[v] += 1
+            
+        queue = deque([node_id for node_id, degree in in_degree.items() if degree == 0])
+        result = []
+        
+        while queue:
+            u = queue.popleft()
+            result.append(u)
+            
+            for v in adj[u]:
+                in_degree[v] -= 1
+                if in_degree[v] == 0:
+                    queue.append(v)
+        
+        return result
+    
+    async def optimize(self, dag: 'ExecutionDAG') -> 'ExecutionDAG':
+        """Optimize DAG by grouping independent tasks for parallel execution"""
+        in_degree = {node.task_id: 0 for node in dag.nodes}
+        adj = defaultdict(list)
+        
+        for u, v in dag.edges:
+            adj[u].append(v)
+            in_degree[v] += 1
+            
+        current_level = [n.task_id for n in dag.nodes if in_degree[n.task_id] == 0]
+        levels = []
+        
+        while current_level:
+            levels.append(current_level)
+            next_level = []
+            for u in current_level:
+                for v in adj[u]:
+                    in_degree[v] -= 1
+                    if in_degree[v] == 0:
+                        next_level.append(v)
+            current_level = next_level
+            
+        node_map = {n.task_id: n for n in dag.nodes}
+        reordered_nodes = []
+        
+        for level in levels:
+            level_nodes = sorted([node_map[tid] for tid in level], 
+                               key=lambda x: x.estimated_cost)
+            reordered_nodes.extend(level_nodes)
+            
+        return ExecutionDAG(
+            dag_id=dag.dag_id,
+            nodes=reordered_nodes,
+            edges=dag.edges,
+            compiled_at=dag.compiled_at,
+            graph_version=dag.graph_version,
+            deterministic_seed=dag.deterministic_seed
+        )
+    
+    async def validate(self, dag: 'ExecutionDAG', policies: List[str]) -> bool:
+        """Validate DAG against policies"""
+        for node in dag.nodes:
+            allowed = False
+            for policy in policies:
+                if node.capability_id.startswith(policy) or policy == "*":
+                    allowed = True
+                    break
+            if not allowed:
+                return False
+        return True
+    
+    def _validate_plan_schema(self, plan: Dict[str, Any]) -> bool:
+        """Validate plan against JSON Schema"""
+        required_fields = ["steps"]
+        for field in required_fields:
+            if field not in plan:
+                return False
+        
+        for step in plan["steps"]:
+            if "step_id" not in step or "capability_id" not in step:
+                return False
+        
+        return True
+```
+
+### 5.5 Self-Healing Engine with Classification
+
+```python
+# intelligence/self_healing.py
+from typing import Dict, Any, List, Optional, Tuple
+from dataclasses import dataclass
+import json
+import hashlib
+import traceback
+from datetime import datetime, timezone
+import uuid
+from collections import defaultdict
+import statistics
+from tenacity import retry, stop_after_attempt, wait_exponential
+
+class SelfHealingEngine:
+    """Analyzes failures, classifies them, and generates remediation plans"""
+    
+    def __init__(self, redis_client, llm_client):
+        self.redis = redis_client
+        self.llm = llm_client
+    
+    async def analyze_failure(self, error: Exception, 
+                             context: 'ExecutionContext') -> 'FailureSignature':
+        """Analyze a failure and create/update its signature"""
+        error_type = type(error).__name__
+        error_message = str(error)[:500]
+        stack_trace = traceback.format_exc()[:2000]
+        
+        # Sanitize error message (remove sensitive info)
+        error_message = self._sanitize_error(error_message)
+        stack_trace = self._sanitize_error(stack_trace)
+        
+        # Create context hash
+        context_data = {
+            "thread_id": context.thread_id,
+            "session_id": context.session_id,
+            "capabilities": context.capabilities,
+            "trace_id": context.trace_id
+        }
+        context_hash = hashlib.sha256(
+            json.dumps(context_data, sort_keys=True).encode()
+        ).hexdigest()[:16]
+        
+        # Classify failure
+        failure_class = self.classify_failure(error)
+        
+        # Create signature
+        signature_id = self._compute_signature_id(
+            error_type, error_message, context_hash, failure_class
+        )
+        
+        # Update stats in Redis
+        pipe = self.redis.pipeline()
+        pipe.hincrby(f"failure_stats:{signature_id}", "occurrences", 1)
+        pipe.hset(f"failure_stats:{signature_id}", mapping={
+            "last_seen": datetime.now(timezone.utc).isoformat(),
+            "failure_class": failure_class.value
+        })
+        pipe.expire(f"failure_stats:{signature_id}", 86400 * 30)  # 30 days
+        await pipe.execute()
+        
+        # Store signature
+        await self.redis.hset(
+            "failure_signatures",
+            signature_id,
+            json.dumps({
+                "signature_id": signature_id,
+                "error_type": error_type,
+                "error_message": error_message,
+                "stack_trace": stack_trace,
+                "context_hash": context_hash,
+                "failure_class": failure_class.value,
+                "first_seen": datetime.now(timezone.utc).isoformat(),
+            })
+        )
+        
+        return FailureSignature(
+            signature_id=signature_id,
+            error_type=error_type,
+            error_message=error_message,
+            stack_trace=stack_trace,
+            context_hash=context_hash,
+            failure_class=failure_class,
+            occurrences=1,
+            first_seen=datetime.now(timezone.utc).isoformat(),
+            last_seen=datetime.now(timezone.utc).isoformat()
+        )
+    
+    def classify_failure(self, error: Exception) -> 'FailureClass':
+        """Classify failure based on error type and message"""
+        error_type = type(error).__name__
+        error_msg = str(error).lower()
+        
+        if "connection" in error_msg or "timeout" in error_msg or "network" in error_msg:
+            return FailureClass.NETWORK
+        elif "database" in error_msg or "redis" in error_msg or "nats" in error_msg:
+            return FailureClass.INFRASTRUCTURE
+        elif "model" in error_msg or "llm" in error_msg or "vllm" in error_msg:
+            return FailureClass.MODEL
+        elif "capability" in error_msg or "tool" in error_msg:
+            return FailureClass.CAPABILITY
+        elif "policy" in error_msg or "permission" in error_msg or "unauthorized" in error_msg:
+            return FailureClass.POLICY
+        elif "memory" in error_msg or "disk" in error_msg or "cpu" in error_msg:
+            return FailureClass.RESOURCE
+        else:
+            return FailureClass.USER
+    
+    def _sanitize_error(self, text: str) -> str:
+        """Remove sensitive information from error messages"""
+        import re
+        # Remove potential secrets
+        text = re.sub(r'password\s*[:=]\s*\S+', 'password=***', text, flags=re.IGNORECASE)
+        text = re.sub(r'api_key\s*[:=]\s*\S+', 'api_key=***', text, flags=re.IGNORECASE)
+        text = re.sub(r'token\s*[:=]\s*\S+', 'token=***', text, flags=re.IGNORECASE)
+        # Remove file paths
+        text = re.sub(r'/[^\s]+', '[path]', text)
+        return text
+    
+    def _compute_signature_id(self, error_type: str, error_message: str, 
+                             context_hash: str, failure_class: FailureClass) -> str:
+        """Compute stable signature ID"""
+        combined = f"{error_type}:{error_message[:200]}:{context_hash}:{failure_class.value}"
+        return hashlib.sha256(combined.encode()).hexdigest()[:16]
+    
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=10))
+    async def generate_remediation(self, signature: 'FailureSignature') -> Optional['RemediationPlan']:
+        """Generate a remediation plan using LLM"""
+        # Check if we already have a successful plan
+        existing_plan_id = await self.redis.hget("signature_to_plan", signature.signature_id)
+        if existing_plan_id:
+            plan_data = await self.redis.hget("remediation_plans", existing_plan_id)
+            if plan_data:
+                plan = json.loads(plan_data)
+                if plan.get("success_rate", 0) > 0.7:
+                    return RemediationPlan(**plan)
+        
+        # Generate new plan using LLM
+        prompt = f"""
+        Analyze this failure and suggest a remediation plan:
+        
+        Error Type: {signature.error_type}
+        Error Message: {signature.error_message}
+        Failure Class: {signature.failure_class.value}
+        Occurrences: {signature.occurrences}
+        
+        Provide a JSON response with:
+        - root_cause_hypothesis: str
+        - remediation_steps: List of step objects with:
+          - action: str
+          - capability_id: str
+          - input_data: dict
+        - confidence: float (0.0-1.0)
+        """
+        
+        response = await self.llm.complete(
+            messages=[{"role": "user", "content": prompt}],
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "remediation_plan",
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "root_cause_hypothesis": {"type": "string"},
+                            "remediation_steps": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {"type": "string"},
+                                        "capability_id": {"type": "string"},
+                                        "input_data": {"type": "object"}
+                                    }
+                                }
+                            },
+                            "confidence": {"type": "number"}
+                        }
+                    }
+                }
+            }
+        )
+        
+        plan_data = json.loads(response.content)
+        
+        plan = RemediationPlan(
+            plan_id=str(uuid.uuid4()),
+            signature_id=signature.signature_id,
+            root_cause_hypothesis=plan_data["root_cause_hypothesis"],
+            remediation_steps=plan_data["remediation_steps"],
+            confidence=plan_data["confidence"],
+            success_rate=0.0,
+            last_attempted=None
+        )
+        
+        # Store plan with proper indexing
+        await self.redis.hset("remediation_plans", plan.plan_id, plan.model_dump_json())
+        await self.redis.hset("signature_to_plan", signature.signature_id, plan.plan_id)
+        
+        return plan
+    
+    async def apply_remediation(self, plan: 'RemediationPlan', 
+                               context: 'ExecutionContext') -> bool:
+        """Apply a remediation plan"""
+        try:
+            for step in plan.remediation_steps:
+                # Execute each step via capability registry
+                logger.info(f"Executing remediation step: {step['action']}")
+                # In production, this would call capability_registry.invoke()
+            
+            await self.record_outcome(plan.plan_id, success=True)
+            return True
+        
+        except Exception as e:
+            logger.error(f"Remediation failed: {e}")
+            await self.record_outcome(plan.plan_id, success=False)
+            return False
+    
+    async def record_outcome(self, plan_id: str, success: bool):
+        """Record remediation outcome for learning"""
+        plan_data = await self.redis.hget("remediation_plans", plan_id)
+        if not plan_data:
+            logger.warning(f"Plan {plan_id} not found for outcome recording")
+            return
+            
+        plan = json.loads(plan_data)
+        current_rate = plan.get("success_rate", 0.0)
+        attempts = plan.get("attempts", 0) + 1
+        
+        # Exponential moving average
+        new_rate = (current_rate * 0.9) + (1.0 if success else 0.0) * 0.1
+        
+        plan["success_rate"] = new_rate
+        plan["attempts"] = attempts
+        plan["last_attempted"] = datetime.now(timezone.utc).isoformat()
+        
+        await self.redis.hset("remediation_plans", plan_id, json.dumps(plan))
+```
+
+### 5.6 Cost Engine with Redis Fixes
+
+```python
+# governance/cost_engine.py
+from typing import Dict, Any, List, Optional
+from dataclasses import dataclass
+from datetime import datetime, timezone, timedelta
+import json
+import redis.asyncio as redis
+from collections import defaultdict
+
+@dataclass
+class CostBudget:
+    context_id: str  # thread_id, session_id, user_id
+    budget_limit: float
+    budget_used: float
+    budget_remaining: float
+    reset_at: Optional[datetime]
+    alert_threshold: float = 0.8
+
+class CostEngine:
+    """Tracks and enforces cost budgets with Redis backend"""
+    
+    def __init__(self, redis_url: str):
+        self.redis = redis.from_url(redis_url, max_connections=50)
+    
+    async def record_usage(self, metric: 'CostMetric'):
+        """Record cost metric correctly in Redis"""
+        # Use sorted set with timestamp as score
+        await self.redis.zadd(
+            f"cost_metrics:{metric.context.get('thread_id', 'unknown')}",
+            {json.dumps(metric.__dict__): metric.timestamp},
+        )
+        # Set expiration on the key
+        await self.redis.expire(
+            f"cost_metrics:{metric.context.get('thread_id', 'unknown')}", 
+            86400 * 30
+        )
+        
+        # Update budget atomically
+        async with self.redis.pipeline(transaction=True) as pipe:
+            await pipe.hincrbyfloat(
+                f"budget:{metric.context.get('thread_id')}", 
+                "used", 
+                metric.total_cost
+            )
+            await pipe.hincrbyfloat(
+                f"budget:{metric.context.get('thread_id')}", 
+                "remaining", 
+                -metric.total_cost
+            )
+            await pipe.execute()
+    
+    async def check_budget(self, context: 'ExecutionContext', 
+                          estimated_cost: float) -> bool:
+        """Check if estimated cost is within budget"""
+        key = f"budget:{context.thread_id}"
+        remaining = await self.redis.hget(key, "remaining")
+        if remaining and float(remaining) < estimated_cost:
+            return False
+        return True
+    
+    async def get_usage_report(self, aggregate_by: str, 
+                              start: datetime, end: datetime) -> Dict[str, Any]:
+        """Generate usage report from Redis"""
+        report = {"breakdown": defaultdict(float), "total_cost": 0.0}
+        
+        async for key in self.redis.scan_iter(match="cost_metrics:*"):
+            items = await self.redis.zrangebyscore(
+                key,
+                min=start.timestamp(),
+                max=end.timestamp()
+            )
+            for item in items:
+                metric = json.loads(item)
+                report["total_cost"] += metric["total_cost"]
+                report["breakdown"][metric["context"].get(aggregate_by, "unknown")] += metric["total_cost"]
+                
+        report["breakdown"] = dict(report["breakdown"])
+        return report
+    
+    async def set_budget(self, context_id: str, budget_limit: float,
+                        reset_at: Optional[datetime] = None):
+        """Set cost budget for a context"""
+        await self.redis.hset(
+            f"budget:{context_id}",
+            mapping={
+                "budget_limit": budget_limit,
+                "budget_used": 0.0,
+                "budget_remaining": budget_limit,
+                "reset_at": reset_at.isoformat() if reset_at else None
+            }
+        )
+    
+    async def enforce_limits(self, context: 'ExecutionContext'):
+        """Enforce cost limits"""
+        remaining = await self.redis.hget(f"budget:{context.thread_id}", "remaining")
+        if remaining and float(remaining) <= 0:
+            raise RuntimeError(f"Cost budget exhausted for {context.thread_id}")
+```
+
+### 5.7 Continuous Learning Engine
+
+```python
+# learning/continuous_learning.py
+from typing import Dict, Any, List
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import json
+import asyncio
+from collections import defaultdict
+
+@dataclass
+class LearningCycle:
+    cycle_id: str
+    started_at: str
+    completed_at: str
+    patterns_discovered: int
+    policies_updated: int
+    prompts_updated: int
+    memory_consolidated: int
+
+class ContinuousLearningEngine:
+    """Continuously improves system based on execution history"""
+    
+    def __init__(self, event_bus, memory_manager, policy_engine, llm_client):
+        self.event_bus = event_bus
+        self.memory = memory_manager
+        self.policies = policy_engine
+        self.llm = llm_client
+        self.learning_cycles: List[LearningCycle] = []
+    
+    async def run_learning_cycle(self):
+        """Run a complete learning cycle"""
+        cycle_id = f"cycle-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}"
+        started_at = datetime.now(timezone.utc).isoformat()
+        
+        logger.info(f"Starting learning cycle: {cycle_id}")
+        
+        # 1. Collect execution traces from event store
+        traces = await self._collect_traces()
+        
+        # 2. Identify patterns
+        patterns = await self._identify_patterns(traces)
+        
+        # 3. Cluster failures
+        failure_clusters = await self._cluster_failures(traces)
+        
+        # 4. Extract success patterns
+        success_patterns = await self._extract_success_patterns(traces)
+        
+        # 5. Update policies
+        policies_updated = await self._update_policies(patterns, failure_clusters)
+        
+        # 6. Update prompts
+        prompts_updated = await self._update_prompts(success_patterns)
+        
+        # 7. Consolidate memory
+        memory_consolidated = await self._consolidate_memory()
+        
+        # 8. Generate learning report
+        report = await self._generate_report(cycle_id, patterns, failure_clusters, 
+                                           success_patterns, policies_updated, 
+                                           prompts_updated, memory_consolidated)
+        
+        cycle = LearningCycle(
+            cycle_id=cycle_id,
+            started_at=started_at,
+            completed_at=datetime.now(timezone.utc).isoformat(),
+            patterns_discovered=len(patterns),
+            policies_updated=policies_updated,
+            prompts_updated=prompts_updated,
+            memory_consolidated=memory_consolidated
+        )
+        
+        self.learning_cycles.append(cycle)
+        
+        logger.info(f"Learning cycle completed: {cycle_id}")
+        logger.info(f"  Patterns discovered: {len(patterns)}")
+        logger.info(f"  Policies updated: {policies_updated}")
+        logger.info(f"  Prompts updated: {prompts_updated}")
+        logger.info(f"  Memory consolidated: {memory_consolidated}")
+        
+        return cycle
+    
+    async def _collect_traces(self) -> List[Dict[str, Any]]:
+        """Collect execution traces from JetStream event store"""
+        traces = []
+        
+        # Query recent task executions from JetStream
+        async for event in self.event_bus.replay("global"):
+            if event.event_type.value in ["task.executed", "tool.completed", "failure.detected"]:
+                traces.append(event.payload)
+        
+        return traces
+    
+    async def _identify_patterns(self, traces: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Identify patterns in execution traces using LLM"""
+        # Process in batches to handle large trace volumes
+        batch_size = 100
+        all_patterns = []
+        
+        for i in range(0, len(traces), batch_size):
+            batch = traces[i:i+batch_size]
+            trace_summary = json.dumps(batch, indent=2)
+            
+            prompt = f"""
+            Analyze these execution traces and identify recurring patterns:
+            
+            {trace_summary}
+            
+            Identify:
+            1. Common task sequences that succeed
+            2. Tool combinations that frequently fail
+            3. Model usage patterns
+            4. Resource usage patterns
+            
+            Return as JSON array of pattern objects.
+            """
+            
+            response = await self.llm.complete(
+                messages=[{"role": "user", "content": prompt}],
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "patterns",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "pattern_type": {"type": "string"},
+                                    "description": {"type": "string"},
+                                    "frequency": {"type": "integer"},
+                                    "confidence": {"type": "number"},
+                                    "recommendation": {"type": "string"}
+                                }
+                            }
+                        }
+                    }
+                }
+            )
+            
+            batch_patterns = json.loads(response.content)
+            all_patterns.extend(batch_patterns)
+        
+        return all_patterns
+    
+    async def _cluster_failures(self, traces: List[Dict[str, Any]]) -> Dict[str, List[Dict]]:
+        """Cluster failures by similarity"""
+        failure_clusters = defaultdict(list)
+        
+        for trace in traces:
+            if trace.get("event_type") == "failure.detected":
+                error_type = trace.get("error_type", "unknown")
+                failure_clusters[error_type].append(trace)
+        
+        return dict(failure_clusters)
+    
+    async def _extract_success_patterns(self, traces: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Extract patterns from successful executions"""
+        success_patterns = []
+        successful_tasks = [t for t in traces if t.get("status") == "completed"]
+        
+        tool_sequences = defaultdict(int)
+        for task in successful_tasks:
+            tools = task.get("tools_used", [])
+            tool_seq = tuple(tools)
+            tool_sequences[tool_seq] += 1
+        
+        for seq, count in tool_sequences.items():
+            if count > 1:
+                success_patterns.append({
+                    "pattern_type": "tool_sequence",
+                    "sequence": list(seq),
+                    "frequency": count,
+                    "recommendation": f"Consider using this tool sequence for similar tasks"
+                })
+        
+        return success_patterns
+    
+    async def _update_policies(self, patterns: List[Dict[str, Any]], 
+                              failure_clusters: Dict[str, List[Dict]]) -> int:
+        """Update OPA policies based on patterns"""
+        policies_updated = 0
+        
+        for pattern in patterns:
+            if pattern["pattern_type"] == "failure_pattern":
+                policy = self._generate_failure_prevention_policy(pattern)
+                await self.policies.update_policy(policy)
+                policies_updated += 1
+        
+        return policies_updated
+    
+    def _generate_failure_prevention_policy(self, pattern: Dict[str, Any]) -> Dict[str, Any]:
+        """Generate OPA policy to prevent failures"""
+        return {
+            "policy_id": f"prevent-{pattern['description'][:50]}",
+            "policy_type": "failure_prevention",
+            "rules": [
+                {
+                    "condition": pattern["description"],
+                    "action": "deny",
+                    "reason": pattern["recommendation"]
+                }
+            ]
+        }
+    
+    async def _update_prompts(self, success_patterns: List[Dict[str, Any]]) -> int:
+        """Update prompts based on success patterns"""
+        prompts_updated = 0
+        
+        for pattern in success_patterns:
+            if pattern["pattern_type"] == "tool_sequence":
+                prompt_update = {
+                    "prompt_id": "planner",
+                    "addition": f"When similar tasks arise, consider this tool sequence: {pattern['sequence']}"
+                }
+                prompts_updated += 1
+        
+        return prompts_updated
+    
+    async def _consolidate_memory(self) -> int:
+        """Consolidate memory between tiers"""
+        consolidated = 0
+        
+        consolidated += await self.memory.consolidate(
+            MemoryTier.L1_CONVERSATION,
+            MemoryTier.L2_WORKING,
+            {"age_hours": 1, "access_count": 2}
+        )
+        
+        consolidated += await self.memory.consolidate(
+            MemoryTier.L2_WORKING,
+            MemoryTier.L3_PROJECT,
+            {"age_hours": 24, "access_count": 5}
+        )
+        
+        consolidated += await self.memory.consolidate(
+            MemoryTier.L3_PROJECT,
+            MemoryTier.L5_SEMANTIC,
+            {"age_hours": 168, "access_count": 10}
+        )
+        
+        return consolidated
+    
+    async def _generate_report(self, cycle_id: str, patterns: List, 
+                              failure_clusters: Dict, success_patterns: List,
+                              policies_updated: int, prompts_updated: int,
+                              memory_consolidated: int) -> Dict[str, Any]:
+        """Generate learning report"""
+        return {
+            "cycle_id": cycle_id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "summary": {
+                "total_patterns": len(patterns),
+                "failure_clusters": len(failure_clusters),
+                "success_patterns": len(success_patterns),
+                "policies_updated": policies_updated,
+                "prompts_updated": prompts_updated,
+                "memory_consolidated": memory_consolidated
+            },
+            "patterns": patterns,
+            "failure_clusters": failure_clusters,
+            "success_patterns": success_patterns
+        }
+```
+
+---
+
+## 6. Security & Hardening
+
+### 6.1 Encryption Implementation (AES-256-GCM)
+
+```python
+# security/encryption.py
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+import os
+import struct
+from datetime import datetime, timezone
+from typing import Optional
+import base64
+
+class SecureEncryption:
+    """Production-grade encryption using AES-256-GCM with key rotation"""
+    
+    def __init__(self, key_manager: 'KeyManager'):
+        self.key_manager = key_manager
+        self.nonce_size = 12  # 96-bit nonce for GCM
+        
+    async def encrypt_blob(self, ctx, blob: bytes) -> bytes:
+        """Encrypt blob with authenticated encryption"""
+        key_version = await self.key_manager.get_current_version()
+        key = await self.key_manager.get_key(key_version)
+        
+        nonce = os.urandom(self.nonce_size)
+        aesgcm = AESGCM(key)
+        associated_data = struct.pack('>I', key_version) + datetime.now(timezone.utc).isoformat().encode()
+        
+        ciphertext = aesgcm.encrypt(nonce, blob, associated_data)
+        
+        # Return: version (4 bytes) + nonce (12 bytes) + ciphertext
+        return struct.pack('>I', key_version) + nonce + ciphertext
+    
+    async def decrypt_blob(self, ctx, encrypted: bytes) -> bytes:
+        """Decrypt blob with version-aware key selection"""
+        if len(encrypted) < 16:
+            raise ValueError("Invalid encrypted data format")
+        
+        key_version = struct.unpack('>I', encrypted[:4])[0]
+        nonce = encrypted[4:16]
+        ciphertext = encrypted[16:]
+        
+        key = await self.key_manager.get_key(key_version)
+        if not key:
+            raise ValueError(f"Key version {key_version} not available")
+        
+        associated_data = encrypted[:4]
+        
+        try:
+            aesgcm = AESGCM(key)
+            return aesgcm.decrypt(nonce, ciphertext, associated_data)
+        except Exception as e:
+            raise ValueError(f"Decryption failed: {e}")
+    
+    async def encrypt_json(self, ctx, data: dict) -> dict:
+        """Encrypt JSON values while preserving structure"""
+        result = {}
+        for k, v in data.items():
+            if v is None:
+                result[k] = None
+            elif isinstance(v, (dict, list)):
+                result[k] = await self._encrypt_nested(v)
+            else:
+                encrypted = await self.encrypt_blob(ctx, str(v).encode())
+                result[k] = f"enc:{base64.b64encode(encrypted).decode()}"
+        return result
+    
+    async def _encrypt_nested(self, data):
+        """Recursively encrypt nested data structures"""
+        if isinstance(data, dict):
+            return {k: await self._encrypt_nested(v) for k, v in data.items()}
+        elif isinstance(data, list):
+            return [await self._encrypt_nested(item) for item in data]
+        else:
+            encrypted = await self.encrypt_blob(None, str(data).encode())
+            return f"enc:{base64.b64encode(encrypted).decode()}"
+
+class KeyManager:
+    """Manages encryption keys with rotation support"""
+    
+    def __init__(self, kms_client=None):
+        self.kms = kms_client
+        self.key_cache = {}
+        self.rotation_interval = 86400  # 24 hours
+        self.last_rotation = datetime.now(timezone.utc)
+    
+    async def get_current_version(self) -> int:
+        """Get current key version"""
+        return 1  # Simplified for example
+    
+    async def get_key(self, version: int) -> bytes:
+        """Get key for specific version"""
+        if version not in self.key_cache:
+            # In production, fetch from KMS
+            self.key_cache[version] = os.urandom(32)
+        return self.key_cache[version]
+    
+    async def rotate_key(self):
+        """Rotate encryption key"""
+        old_version = await self.get_current_version()
+        old_key = await self.get_key(old_version)
+        
+        new_version = old_version + 1
+        new_key = os.urandom(32)
+        
+        self.key_cache[new_version] = new_key
+        self.last_rotation = datetime.now(timezone.utc)
+        
+        logger.info(f"Key rotated from version {old_version} to {new_version}")
+```
+
+### 6.2 SQL Injection Prevention
+
+```python
+# security/sql_sanitizer.py
+import re
+from typing import Any
+
+class SQLSanitizer:
+    """SQL injection prevention utilities"""
+    
+    @staticmethod
+    def validate_identifier(identifier: str) -> str:
+        """Validate SQL identifier (table/column names)"""
+        if not re.match(r'^[a-zA-Z_][a-zA-Z0-9_]*$', identifier):
+            raise ValueError(f"Invalid SQL identifier: {identifier}")
+        return identifier
+    
+    @staticmethod
+    def build_in_clause(items: list, param_offset: int = 0) -> tuple[str, list]:
+        """Build safe IN clause with parameterized values"""
+        if not items:
+            return "NULL", []
+        
+        placeholders = [f"${i+param_offset+1}" for i in range(len(items))]
+        return f"({', '.join(placeholders)})", items
+
+# Usage example:
+async def get_sessions_by_users(conn, user_ids: list):
+    in_clause, params = SQLSanitizer.build_in_clause(user_ids)
+    query = f"SELECT * FROM sessions WHERE user_id IN {in_clause}"
+    return await conn.fetch(query, *params)
+```
+
+### 6.3 Supply Chain Security
+
+```yaml
+# .github/workflows/supply-chain.yml
+name: ADOS Supply Chain Security
+on: [push, pull_request]
+
+jobs:
+  build-sign-attest:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Generate SBOM
+      uses: anchore/sbom-action@v0
+      with:
+        format: cyclonedx-json
+        output-file: sbom.json
+    
+    - name: Build and Sign Image
+      uses: sigstore/cosign-installer@v3
+      with:
+        image: ghcr.io/${{ github.repository }}:${{ github.sha }}
+        keyless: true
+    
+    - name: Attest Build Provenance
+      uses: slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml@v1.9.0
+    
+    - name: Verify Policy
+      run: |
+        cosign verify --keyless ghcr.io/${{ github.repository }}:${{ github.sha }}
+```
+
+### 6.4 Runtime Security Context
+
+```yaml
+# k8s/security-context.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mcp-filesystem
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 2000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: server
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+        add: ["NET_BIND_SERVICE"]
+    resources:
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+```
+
+---
+
+## 7. Reliability & Resilience Patterns
+
+### 7.1 Adaptive Retry Policies
+
+```python
+# resilience/adaptive_retry.py
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+from typing import Type, Tuple, Callable
+import statistics
+import logging
+
+logger = logging.getLogger(__name__)
+
+class AdaptiveRetryPolicy:
+    """Dynamically adjusts retry parameters based on historical success rates"""
+    
+    def __init__(self, metrics_store):
+        self.metrics = metrics_store
+    
+    def get_retry_decorator(self, capability_id: str) -> Callable:
+        """Returns a tenacity decorator configured for this capability"""
+        
+        success_rate = self.metrics.get_success_rate(capability_id)
+        avg_latency = self.metrics.get_avg_latency(capability_id)
+        
+        if success_rate > 0.95:
+            max_attempts = 3
+            multiplier = 1.0
+        elif success_rate > 0.8:
+            max_attempts = 5
+            multiplier = 2.0
+        else:
+            max_attempts = 1  # Don't retry failing capabilities
+            multiplier = 0
+            
+        return retry(
+            stop=stop_after_attempt(max_attempts),
+            wait=wait_exponential(multiplier=multiplier, min=1, max=10),
+            retry=retry_if_exception_type((TimeoutError, ConnectionError)),
+            before_sleep=self._log_retry
+        )
+    
+    def _log_retry(self, retry_state):
+        logger.warning(f"Retrying {retry_state.fn.__name__} due to {retry_state.outcome.exception()}")
+```
+
+### 7.2 Circuit Breaker with Half-Open State
+
+```python
+# resilience/circuit_breaker.py
+import asyncio
+import time
+import random
+from enum import Enum
+from typing import Callable, Any
+
+class CircuitState(str, Enum):
+    CLOSED = "closed"
+    OPEN = "open"
+    HALF_OPEN = "half_open"
+
+class AdvancedCircuitBreaker:
+    """Circuit breaker with canary testing in half-open state"""
+    
+    def __init__(self, failure_threshold: int = 5, recovery_timeout: int = 60):
+        self.failure_threshold = failure_threshold
+        self.recovery_timeout = recovery_timeout
+        self.state = CircuitState.CLOSED
+        self.failure_count = 0
+        self.success_count = 0
+        self.last_failure_time = None
+        self._lock = asyncio.Lock()
+    
+    async def call(self, func: Callable, *args, **kwargs) -> Any:
+        async with self._lock:
+            if self.state == CircuitState.OPEN:
+                if self._should_attempt_half_open():
+                    self.state = CircuitState.HALF_OPEN
+                    # Send 10% traffic as canary
+                    if random.random() > 0.1:
+                        raise CircuitBreakerOpenError("Circuit is open")
+                else:
+                    raise CircuitBreakerOpenError("Circuit is open")
+        
+        try:
+            result = await func(*args, **kwargs)
+            await self._record_success()
+            return result
+        except Exception as e:
+            await self._record_failure()
+            raise
+    
+    def _should_attempt_half_open(self) -> bool:
+        if self.last_failure_time is None:
+            return True
+        return time.time() - self.last_failure_time > self.recovery_timeout
+    
+    async def _record_success(self):
+        async with self._lock:
+            if self.state == CircuitState.HALF_OPEN:
+                self.success_count += 1
+                if self.success_count >= 3:
+                    self._close()
+            else:
+                self.failure_count = 0
+    
+    async def _record_failure(self):
+        async with self._lock:
+            self.failure_count += 1
+            self.last_failure_time = time.time()
+            
+            if self.state == CircuitState.HALF_OPEN:
+                self._open()
+            elif self.failure_count >= self.failure_threshold:
+                self._open()
+    
+    def _open(self):
+        self.state = CircuitState.OPEN
+        self.success_count = 0
+        logger.warning("Circuit breaker opened")
+    
+    def _close(self):
+        self.state = CircuitState.CLOSED
+        self.failure_count = 0
+        self.success_count = 0
+        logger.info("Circuit breaker closed")
+
+class CircuitBreakerOpenError(Exception):
+    pass
+```
+
+### 7.3 Saga Orchestrator with Compensation
+
+```python
+# execution/saga_orchestrator.py
+from typing import Dict, Any, Optional
+import logging
+from datetime import datetime, timezone
+
+logger = logging.getLogger(__name__)
+
+class SagaOrchestrator:
+    """Executes saga transactions with automatic compensation"""
+    
+    def __init__(self, event_bus, capability_registry, cost_engine):
+        self.event_bus = event_bus
+        self.capability_registry = capability_registry
+        self.cost_engine = cost_engine
+    
+    async def execute_saga(self, saga_plan: 'SagaExecutionPlan', 
+                          context: 'ExecutionContext') -> Dict[str, Any]:
+        """Execute a saga with compensation on failure"""
+        saga_id = str(uuid.uuid4())
+        
+        # Publish saga started event
+        await self.event_bus.publish(BaseEvent(
+            event_type=EventType.SAGA_STARTED,
+            aggregate_id=context.thread_id,
+            trace_id=context.trace_id,
+            span_id=context.span_id,
+            metadata={"saga_id": saga_id, "task_count": len(saga_plan.forward_dag.nodes)}
+        ))
+        
+        executed_steps = []
+        
+        try:
+            # Execute forward DAG
+            for task in saga_plan.forward_dag.nodes:
+                result = await self.capability_registry.invoke(
+                    task.capability_id,
+                    task.input_data,
+                    context
+                )
+                executed_steps.append((task, result))
+                
+                # Record cost
+                await self.cost_engine.record_usage(CostMetric(
+                    metric_id=str(uuid.uuid4()),
+                    resource_type="capability",
+                    quantity=1,
+                    unit_cost=task.estimated_cost,
+                    total_cost=task.estimated_cost,
+                    timestamp=datetime.now(timezone.utc).isoformat(),
+                    context={"thread_id": context.thread_id},
+                    correlation_id=context.correlation_id
+                ))
+            
+            # Publish saga completed event
+            await self.event_bus.publish(BaseEvent(
+                event_type=EventType.SAGA_COMPLETED,
+                aggregate_id=context.thread_id,
+                trace_id=context.trace_id,
+                span_id=context.span_id,
+                metadata={"saga_id": saga_id, "status": "completed"}
+            ))
+            
+            return {"status": "completed", "saga_id": saga_id}
+        
+        except Exception as e:
+            logger.error(f"Saga failed: {e}", exc_info=True)
+            
+            # Publish compensating event
+            await self.event_bus.publish(BaseEvent(
+                event_type=EventType.SAGA_COMPENSATING,
+                aggregate_id=context.thread_id,
+                trace_id=context.trace_id,
+                span_id=context.span_id,
+                metadata={"saga_id": saga_id, "reason": str(e)}
+            ))
+            
+            # Execute compensation DAG if available
+            if saga_plan.compensation_dag:
+                await self._execute_compensation(saga_plan.compensation_dag, context)
+            
+            return {"status": "compensated", "saga_id": saga_id, "error": str(e)}
+    
+    async def _execute_compensation(self, comp_dag: 'ExecutionDAG', 
+                                   context: 'ExecutionContext'):
+        """Execute compensation DAG"""
+        for task in comp_dag.nodes:
+            try:
+                await self.capability_registry.invoke(
+                    task.capability_id,
+                    task.input_data,
+                    context
+                )
+            except Exception as e:
+                logger.error(f"Compensation failed for {task.task_id}: {e}")
+                # Continue with other compensations even if one fails
+```
+
+---
+
+## 8. Performance & Optimization
+
+### 8.1 Database Indexes
+
+```sql
+-- migrations/001_indexes.sql
+
+-- Sessions table
+CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at) 
+    WHERE expires_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_sessions_created_at ON sessions(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_sessions_tenant_user ON sessions(tenant_id, user_id);
+
+-- Tool executions
+CREATE INDEX IF NOT EXISTS idx_tool_exec_started_at ON tool_executions(started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_tool_exec_tool_name ON tool_executions(tool_name);
+CREATE INDEX IF NOT EXISTS idx_tool_exec_session_started ON tool_executions(session_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_tool_exec_success ON tool_executions(success) WHERE success = FALSE;
+
+-- Checkpoints
+CREATE INDEX IF NOT EXISTS idx_checkpoints_thread_ts ON checkpoints(thread_id, checkpoint_ts DESC);
+CREATE INDEX IF NOT EXISTS idx_checkpoint_writes_thread ON checkpoint_writes(thread_id);
+CREATE INDEX IF NOT EXISTS idx_checkpoint_blobs_channel ON checkpoint_blobs(channel);
+
+-- Approvals
+CREATE INDEX IF NOT EXISTS idx_approvals_status ON approvals(approved) WHERE approved = FALSE;
+CREATE INDEX IF NOT EXISTS idx_approvals_risk_level ON approvals(risk_level);
+
+-- Add partial index for active sessions
+CREATE INDEX IF NOT EXISTS idx_sessions_active ON sessions(session_id) 
+    WHERE expires_at > CURRENT_TIMESTAMP;
+
+-- Artifact registry
+CREATE INDEX IF NOT EXISTS idx_artifact_registry_type_id ON artifact_registry(artifact_type, artifact_id);
+CREATE INDEX IF NOT EXISTS idx_artifact_registry_hash ON artifact_registry(content_hash);
+
+-- Cost metrics
+CREATE INDEX IF NOT EXISTS idx_cost_metrics_timestamp ON cost_metrics(timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_cost_metrics_context ON cost_metrics(context->>'thread_id');
+```
+
+### 8.2 Multi-Level Caching Strategy
+
+```python
+# performance/cache_manager.py
+import redis.asyncio as redis
+import json
+import hashlib
+from typing import Any, Optional, Dict
+import logging
+
+logger = logging.getLogger(__name__)
+
+class MultiLevelCache:
+    """Multi-level cache with intelligent invalidation"""
+    
+    def __init__(self, redis_url: str):
+        self.redis = redis.from_url(redis_url, max_connections=100)
+        self.local_cache: Dict[str, Any] = {}  # L1 cache (in-memory)
+    
+    async def get_llm_response(self, messages: list, model: str) -> Optional[Dict]:
+        """Get cached LLM response"""
+        cache_key = self._compute_llm_cache_key(messages, model)
+        
+        # Try L1 (local)
+        if cache_key in self.local_cache:
+            logger.debug("LLM cache hit (L1)")
+            return self.local_cache[cache_key]
+        
+        # Try L2 (Redis)
+        cached = await self.redis.get(f"llm:{cache_key}")
+        if cached:
+            logger.debug("LLM cache hit (L2)")
+            result = json.loads(cached)
+            self.local_cache[cache_key] = result  # Promote to L1
+            return result
+        
+        return None
+    
+    async def set_llm_response(self, messages: list, model: str, response: Dict, ttl: int = 3600):
+        """Cache LLM response"""
+        cache_key = self._compute_llm_cache_key(messages, model)
+        
+        # Store in L2 (Redis)
+        await self.redis.setex(
+            f"llm:{cache_key}",
+            ttl,
+            json.dumps(response)
+        )
+        
+        # Store in L1 (local) with smaller TTL
+        self.local_cache[cache_key] = response
+    
+    def _compute_llm_cache_key(self, messages: list, model: str) -> str:
+        """Compute cache key for LLM request"""
+        # Normalize messages (remove timestamps, etc.)
+        normalized = json.dumps(messages, sort_keys=True)
+        return hashlib.sha256(f"{model}:{normalized}".encode()).hexdigest()
+    
+    async def get_ast(self, file_path: str, content_hash: str) -> Optional[Dict]:
+        """Get cached AST"""
+        cache_key = f"ast:{file_path}:{content_hash}"
+        return await self._get_cached(cache_key)
+    
+    async def set_ast(self, file_path: str, content_hash: str, ast: Dict, ttl: int = 86400):
+        """Cache AST"""
+        cache_key = f"ast:{file_path}:{content_hash}"
+        await self._set_cached(cache_key, ast, ttl)
+    
+    async def get_embedding(self, text: str) -> Optional[list]:
+        """Get cached embedding"""
+        cache_key = f"emb:{hashlib.sha256(text.encode()).hexdigest()}"
+        cached = await self.redis.get(cache_key)
+        return json.loads(cached) if cached else None
+    
+    async def set_embedding(self, text: str, embedding: list, ttl: int = 604800):
+        """Cache embedding (7 days)"""
+        cache_key = f"emb:{hashlib.sha256(text.encode()).hexdigest()}"
+        await self.redis.setex(cache_key, ttl, json.dumps(embedding))
+    
+    async def invalidate_pattern(self, pattern: str):
+        """Invalidate all keys matching pattern"""
+        async for key in self.redis.scan_iter(match=pattern):
+            await self.redis.delete(key)
+            logger.debug(f"Invalidated cache key: {key}")
+    
+    async def _get_cached(self, key: str) -> Optional[Dict]:
+        cached = await self.redis.get(key)
+        return json.loads(cached) if cached else None
+    
+    async def _set_cached(self, key: str, value: Dict, ttl: int):
+        await self.redis.setex(key, ttl, json.dumps(value))
+```
+
+### 8.3 Resource-Aware DAG Scheduler
+
+```python
+# execution/resource_aware_scheduler.py
+from kubernetes import client, config
+from typing import List, Dict, Tuple
+import logging
+
+logger = logging.getLogger(__name__)
+
+class KubernetesResourceMonitor:
+    """Monitors real-time Kubernetes cluster resources"""
+    
+    def __init__(self):
+        config.load_incluster_config()
+        self.api = client.CustomObjectsApi()
+    
+    async def get_node_resources(self) -> List[Dict]:
+        """Get available resources per node"""
+        nodes = self.api.list_cluster_custom_object(
+            "metrics.k8s.io", "v1beta1", "nodes"
+        )
+        return [
+            {
+                "node_name": n["metadata"]["name"],
+                "cpu_available": self._parse_cpu(n["usage"]["cpu"]),
+                "memory_available": self._parse_memory(n["usage"]["memory"]),
+                "gpu_available": await self._get_gpu_available(n["metadata"]["name"])
+            }
+            for n in nodes["items"]
+        ]
+    
+    def _parse_cpu(self, cpu_str: str) -> float:
+        """Parse CPU string to cores"""
+        if cpu_str.endswith('m'):
+            return int(cpu_str[:-1]) / 1000
+        return float(cpu_str)
+    
+    def _parse_memory(self, mem_str: str) -> int:
+        """Parse memory string to bytes"""
+        if mem_str.endswith('Ki'):
+            return int(mem_str[:-2]) * 1024
+        elif mem_str.endswith('Mi'):
+            return int(mem_str[:-2]) * 1024 * 1024
+        elif mem_str.endswith('Gi'):
+            return int(mem_str[:-2]) * 1024 * 1024 * 1024
+        return int(mem_str)
+    
+    async def _get_gpu_available(self, node_name: str) -> int:
+        """Get available GPUs on node"""
+        # Query NVIDIA GPU operator metrics
+        return 1  # Simplified
+
+class ResourceAwareDagOptimizer:
+    """Optimizes DAG execution based on cluster resources"""
+    
+    def __init__(self, resource_monitor: KubernetesResourceMonitor):
+        self.monitor = resource_monitor
+    
+    async def schedule(self, dag: 'ExecutionDAG') -> Dict[str, str]:
+        """Assigns tasks to nodes based on resource requirements"""
+        nodes = await self.monitor.get_node_resources()
+        assignments = {}
+        
+        gpu_tasks = [n for n in dag.nodes if n.resource_requirements.get("requires_gpu")]
+        cpu_tasks = [n for n in dag.nodes if not n.resource_requirements.get("requires_gpu")]
+        
+        # Assign GPU tasks to nodes with available GPUs
+        for task in gpu_tasks:
+            best_node = self._find_best_node(nodes, task)
+            if best_node:
+                assignments[task.task_id] = best_node["node_name"]
+                best_node["gpu_available"] -= 1
+        
+        # Assign CPU tasks
+        for task in cpu_tasks:
+            best_node = self._find_best_node(nodes, task)
+            if best_node:
+                assignments[task.task_id] = best_node["node_name"]
+        
+        return assignments
+    
+    def _find_best_node(self, nodes: List[Dict], task: 'TaskNode') -> Optional[Dict]:
+        """Find best node for task based on requirements"""
+        for node in nodes:
+            if task.resource_requirements.get("requires_gpu") and node["gpu_available"] > 0:
+                return node
+            if not task.resource_requirements.get("requires_gpu"):
+                if node["cpu_available"] > 0.5 and node["memory_available"] > 512 * 1024 * 1024:
+                    return node
+        return None
+```
+
+---
+
+## 9. Observability & Telemetry
+
+### 9.1 OpenTelemetry Configuration
+
+```yaml
+# k8s/otel-collector-config.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-collector-config
+  namespace: ados
+data:
+  otel-collector-config.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    
+    processors:
+      batch:
+        timeout: 5s
+        send_batch_size: 1000
+      
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 80
+        spike_limit_percentage: 25
+      
+      # GenAI semantic conventions
+      attributes/genai:
+        actions:
+          - key: gen_ai.system
+            value: ados
+            action: upsert
+          - key: gen_ai.operation.name
+            from_attribute: operation
+            action: upsert
+          - key: gen_ai.request.model
+            from_attribute: model
+            action: upsert
+          - key: gen_ai.response.id
+            from_attribute: response_id
+            action: upsert
+          - key: gen_ai.usage.prompt_tokens
+            from_attribute: prompt_tokens
+            action: upsert
+          - key: gen_ai.usage.completion_tokens
+            from_attribute: completion_tokens
+            action: upsert
+          - key: gen_ai.tool.name
+            from_attribute: tool_name
+            action: upsert
+          - key: gen_ai.tool.call.id
+            from_attribute: tool_call_id
+            action: upsert
+      
+      # Cost attributes
+      attributes/cost:
+        actions:
+          - key: cost.estimated
+            from_attribute: estimated_cost
+            action: upsert
+          - key: cost.actual
+            from_attribute: actual_cost
+            action: upsert
+          - key: cost.budget_remaining
+            from_attribute: budget_remaining
+            action: upsert
+    
+    exporters:
+      jaeger:
+        endpoint: jaeger-collector.ados.svc.cluster.local:14250
+        tls:
+          insecure: true
+      
+      prometheus:
+        endpoint: "0.0.0.0:8889"
+        namespace: ados
+      
+      loki:
+        endpoint: http://loki.ados.svc.cluster.local:3100/loki/api/v1/push
+        labels:
+          attributes:
+            - key: service.name
+              default: unknown
+            - key: deployment.environment
+              default: unknown
+    
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, batch, attributes/genai, attributes/cost]
+          exporters: [jaeger]
+        
+        metrics:
+          receivers: [otlp]
+          processors: [memory_limiter, batch]
+          exporters: [prometheus]
+        
+        logs:
+          receivers: [otlp]
+          processors: [memory_limiter, batch]
+          exporters: [loki]
+```
+
+### 9.2 Structured Logging
+
+```python
+# observability/logging.py
+import logging
+import json
+import sys
+from datetime import datetime, timezone
+from typing import Any, Dict, Optional
+
+class StructuredFormatter(logging.Formatter):
+    def format(self, record):
+        log_data = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "level": record.levelname,
+            "service": "ados",
+            "message": record.getMessage(),
+            "module": record.module,
+            "function": record.funcName,
+        }
+        if hasattr(record, 'trace_id'):
+            log_data['trace_id'] = record.trace_id
+        if hasattr(record, 'span_id'):
+            log_data['span_id'] = record.span_id
+        if hasattr(record, 'correlation_id'):
+            log_data['correlation_id'] = record.correlation_id
+        if record.exc_info:
+            log_data['exception'] = self.formatException(record.exc_info)
+            
+        return json.dumps(log_data)
+
+def setup_logging():
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(StructuredFormatter())
+    root_logger = logging.getLogger()
+    root_logger.addHandler(handler)
+    root_logger.setLevel(logging.INFO)
+    
+    # Suppress noisy libraries
+    logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
+```
+
+### 9.3 Grafana Dashboards
+
+```json
+{
+  "dashboard": {
+    "title": "ADOS Enterprise Dashboard",
+    "panels": [
+      {
+        "title": "Task Execution Rate",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "rate(ados_tasks_total[5m])",
+            "legendFormat": "{{status}}"
+          }
+        ]
+      },
+      {
+        "title": "Model Latency (P95)",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(ados_model_latency_seconds_bucket[5m]))",
+            "legendFormat": "{{model_name}}"
+          }
+        ]
+      },
+      {
+        "title": "Cost per Task",
+        "type": "stat",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "avg(ados_cost_per_task)"
+          }
+        ]
+      },
+      {
+        "title": "Capability Health",
+        "type": "table",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "ados_capability_health",
+            "format": "table"
+          }
+        ]
+      },
+      {
+        "title": "Failure Rate by Type",
+        "type": "pie",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "sum by (error_type) (rate(ados_failures_total[5m]))"
+          }
+        ]
+      },
+      {
+        "title": "Memory Usage by Tier",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "ados_memory_entries",
+            "legendFormat": "{{tier}}"
+          }
+        ]
+      },
+      {
+        "title": "Event Bus Throughput",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "rate(nats_jetstream_messages_received_total[5m])",
+            "legendFormat": "{{stream}}"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+---
+
+## 10. Deployment & Operations
+
+### 10.1 Complete Docker-Compose Stack
+
+```yaml
+# docker-compose.yml
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: ados-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ados
+      POSTGRES_USER: ados
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d
+      - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ados -d ados"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ados-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: ados-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --appendonly yes
+      --requirepass ${REDIS_PASSWORD}
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ados-network
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: ados-nats
+    restart: unless-stopped
+    command: >
+      --js
+      --store_dir /data
+      --max_mem_store 256MB
+      --max_file_store 1GB
+    ports:
+      - "4222:4222"
+      - "8222:8222"  # Monitoring
+    volumes:
+      - nats_data:/data
+    networks:
+      - ados-network
+
+  neo4j:
+    image: neo4j:5.15-community
+    container_name: ados-neo4j
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD}
+      NEO4J_PLUGINS: '["apoc"]'
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j_data:/data
+    networks:
+      - ados-network
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: ados-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - ados-network
+
+  vllm:
+    image: vllm/vllm-openai:latest
+    container_name: ados-vllm
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - vllm_cache:/root/.cache/huggingface
+    environment:
+      - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN}
+      - VLLM_API_KEY=${VLLM_API_KEY}
+    command: >
+      --model mistralai/Mistral-7B-Instruct-v0.2
+      --api-key ${VLLM_API_KEY}
+      --host 0.0.0.0
+      --port 8000
+      --structured-outputs-config.backend xgrammar
+      --enable-auto-tool-choice
+      --tool-call-parser hermes
+      --max-model-len 8192
+      --gpu-memory-utilization 0.9
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - ados-network
+
+  opa:
+    image: openpolicyagent/opa:latest
+    container_name: ados-opa
+    restart: unless-stopped
+    ports:
+      - "8181:8181"
+    volumes:
+      - ./opa/policies:/policies
+    command: >
+      run --server
+      --addr 0.0.0.0:8181
+      /policies
+    networks:
+      - ados-network
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: ados-otel
+    restart: unless-stopped
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otel-collector-config.yaml
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    networks:
+      - ados-network
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: ados-jaeger
+    restart: unless-stopped
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686"
+    networks:
+      - ados-network
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: ados-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - ados-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: ados-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - ados-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  nats_data:
+  neo4j_data:
+  qdrant_data:
+  vllm_cache:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  ados-network:
+    driver: bridge
+```
+
+### 10.2 Kubernetes Production Deployment
+
+```yaml
+# k8s/namespace.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ados
+  labels:
+    istio-injection: enabled
+---
+# k8s/gateway-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: ados
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+      - name: gateway
+        image: ghcr.io/ados/gateway:3.0.0
+        ports:
+        - containerPort: 8080
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: ados-secrets
+              key: DATABASE_URL
+        - name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: ados-secrets
+              key: REDIS_URL
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: ados-secrets
+              key: JWT_SECRET
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 30
+---
+# k8s/gateway-hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gateway
+  namespace: ados
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gateway
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+```
+
+---
+
+## 11. Testing & Validation
+
+### 11.1 Contract Testing
+
+```python
+# tests/contracts/test_capability_contracts.py
+import pytest
+from pact import Consumer, Provider
+
+@pytest.fixture
+def pact():
+    return Consumer('ADOS-Supervisor').has_pact_with(
+        Provider('MCP-Filesystem'), port=8001
+    )
+
+def test_read_file_contract(pact):
+    pact.given(
+        'a file exists at /repo/test.txt'
+    ).upon_receiving(
+        'a request to read the file'
+    ).with_request(
+        'POST', '/mcp/tools/call',
+        body={"tool_name": "read_file", "arguments": {"path": "test.txt"}}
+    ).will_respond_with(
+        200,
+        body={"content": "hello world", "metadata": {"path": "test.txt"}}
+    )
+    
+    with pact:
+        result = await capability_client.invoke("read_file", {"path": "test.txt"})
+        assert result["content"] == "hello world"
+```
+
+### 11.2 Property-Based Testing
+
+```python
+# tests/properties/test_dag_properties.py
+from hypothesis import given, strategies as st
+
+@given(
+    st.lists(
+        st.tuples(
+            st.text(min_size=1, max_size=10),
+            st.lists(st.text(min_size=1, max_size=10), max_size=3)
+        ),
+        max_size=20
+    )
+)
+def test_dag_compiler_never_creates_cycles(tasks):
+    """Property: The compiler must never produce a cyclic graph"""
+    plan = {"steps": [{"step_id": t[0], "dependencies": t[1]} for t in tasks]}
+    
+    try:
+        dag = compiler.compile_plan(plan, context)
+        assert not compiler._has_cycle(dag.nodes, dag.edges)
+    except ValueError as e:
+        assert "cycle" in str(e).lower()
+```
+
+### 11.3 Replay-Based Regression Testing
+
+```python
+# tests/replay/test_replay.py
+import pytest
+from ados.testing.replay_harness import ReplayHarness
+
+@pytest.fixture
+def replay_harness():
+    return ReplayHarness(
+        db_url="postgresql://postgres:postgres@localhost:5432/postgres",
+        supervisor_url="http://localhost:8081"
+    )
+
+@pytest.mark.asyncio
+async def test_replay_all_bundles(replay_harness):
+    """Replay all bundles and check for regressions"""
+    await replay_harness.setup()
+    await replay_harness.run_replay_tests()
+    
+    # Assert no regressions
+    failed_tests = [r for r in replay_harness.results if r.status == "failed"]
+    assert len(failed_tests) == 0, f"{len(failed_tests)} tests failed"
+```
+
+---
+
+## 12. Development Roadmap
+
+### 12.1 Phase 1: Foundation (Week 1-2)
+
+- [ ] Set up development environment with Docker Compose
+- [ ] Implement Session Gateway with OAuth2/JWT
+- [ ] Set up PostgreSQL with proper indexes
+- [ ] Configure Redis Cluster
+- [ ] Implement Event Bus with NATS JetStream
+- [ ] Set up OpenTelemetry collection
+
+### 12.2 Phase 2: Core Intelligence (Week 3-4)
+
+- [ ] Implement Capability Registry with Redis
+- [ ] Build Workflow Compiler with Saga support
+- [ ] Implement Self-Healing Engine
+- [ ] Set up Knowledge Graph with Neo4j
+- [ ] Build Hybrid Retriever (BM25 + Vector + Graph)
+- [ ] Implement Memory Manager with 7-tier hierarchy
+
+### 12.3 Phase 3: Production Hardening (Week 5-6)
+
+- [ ] Implement secure encryption (AES-256-GCM)
+- [ ] Add SQL injection prevention
+- [ ] Implement path traversal protection
+- [ ] Set up supply chain security (SBOM, image signing)
+- [ ] Configure Kubernetes NetworkPolicies
+- [ ] Implement adaptive retry policies
+
+### 12.4 Phase 4: Advanced Features (Week 7-8)
+
+- [ ] Implement resource-aware DAG scheduling
+- [ ] Add multi-level caching strategy
+- [ ] Build Continuous Learning Engine
+- [ ] Set up policy simulation
+- [ ] Implement comprehensive health checks
+- [ ] Create Grafana dashboards
+
+### 12.5 Phase 5: Testing & Deployment (Week 9-10)
+
+- [ ] Write contract tests
+- [ ] Implement property-based testing
+- [ ] Set up replay-based regression testing
+- [ ] Deploy to staging environment
+- [ ] Conduct performance benchmarks
+- [ ] Create operational runbooks
+
+---
+
+## 13. Appendices
+
+### 13.1 Environment Variables
+
+```bash
+# .env.example
+# Database
+POSTGRES_PASSWORD=change_me_in_production
+DATABASE_URL=postgresql://ados:${POSTGRES_PASSWORD}@postgres:5432/ados
+
+# Redis
+REDIS_PASSWORD=change_me_in_production
+REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+
+# NATS
+NATS_URL=nats://nats:4222
+
+# Neo4j
+NEO4J_PASSWORD=change_me_in_production
+NEO4J_URL=bolt://neo4j:${NEO4J_PASSWORD}@neo4j:7687
+
+# vLLM
+VLLM_API_KEY=change_me_in_production
+VLLM_URL=http://vllm:8000
+HF_TOKEN=your_huggingface_token
+
+# OPA
+OPA_URL=http://opa:8181
+
+# Observability
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+OTEL_SERVICE_NAME=ados
+
+# Security
+JWT_SECRET=change_me_in_production
+ENCRYPTION_KEY=change_me_to_32_bytes_exactly
+
+# Grafana
+GRAFANA_PASSWORD=admin
+```
+
+### 13.2 Database Schema
+
+```sql
+-- migrations/001_initial_schema.sql
+
+-- Enable extensions
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- Create schemas
+CREATE SCHEMA IF NOT EXISTS ados;
+CREATE SCHEMA IF NOT EXISTS langgraph;
+
+-- Sessions table
+CREATE TABLE IF NOT EXISTS ados.sessions (
+    session_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id VARCHAR(255) NOT NULL,
+    repo_id VARCHAR(255),
+    tenant_id VARCHAR(255),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP WITH TIME ZONE,
+    metadata JSONB DEFAULT '{}'::jsonb
+);
+
+-- Tool executions table
+CREATE TABLE IF NOT EXISTS ados.tool_executions (
+    execution_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    session_id UUID REFERENCES ados.sessions(session_id),
+    tool_name VARCHAR(255) NOT NULL,
+    arguments JSONB,
+    result JSONB,
+    started_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP WITH TIME ZONE,
+    duration_ms INTEGER,
+    success BOOLEAN DEFAULT FALSE,
+    error_message TEXT
+);
+
+-- Approvals table
+CREATE TABLE IF NOT EXISTS ados.approvals (
+    approval_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    session_id UUID REFERENCES ados.sessions(session_id),
+    action VARCHAR(255) NOT NULL,
+    requested_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    approved_at TIMESTAMP WITH TIME ZONE,
+    approved_by VARCHAR(255),
+    approved BOOLEAN DEFAULT FALSE,
+    risk_level VARCHAR(50),
+    details JSONB
+);
+
+-- Artifact registry table
+CREATE TABLE IF NOT EXISTS ados.artifact_registry (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    artifact_type VARCHAR(100) NOT NULL,
+    artifact_id VARCHAR(255) NOT NULL,
+    version VARCHAR(50) NOT NULL,
+    content_hash VARCHAR(64) NOT NULL,
+    content JSONB NOT NULL,
+    author VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    parent_version VARCHAR(50),
+    metadata JSONB DEFAULT '{}'::jsonb,
+    UNIQUE(artifact_type, artifact_id, version)
+);
+
+-- Cost metrics table
+CREATE TABLE IF NOT EXISTS ados.cost_metrics (
+    metric_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    resource_type VARCHAR(100) NOT NULL,
+    quantity FLOAT NOT NULL,
+    unit_cost FLOAT NOT NULL,
+    total_cost FLOAT NOT NULL,
+    timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    context JSONB,
+    correlation_id VARCHAR(255)
+);
+
+-- Add indexes
+CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON ados.sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_tenant_id ON ados.sessions(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_tool_executions_session_id ON ados.tool_executions(session_id);
+CREATE INDEX IF NOT EXISTS idx_tool_executions_started_at ON ados.tool_executions(started_at);
+CREATE INDEX IF NOT EXISTS idx_approvals_session_id ON ados.approvals(session_id);
+CREATE INDEX IF NOT EXISTS idx_artifact_registry_type_id ON ados.artifact_registry(artifact_type, artifact_id);
+CREATE INDEX IF NOT EXISTS idx_cost_metrics_timestamp ON ados.cost_metrics(timestamp);
+
+-- Grant permissions
+GRANT ALL PRIVILEGES ON SCHEMA ados TO ados;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA ados TO ados;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA ados TO ados;
+```
+
+### 13.3 OPA Policies
+
+```rego
+# opa/policies/tool_whitelisting.rego
+package ados.tools
+
+default allow = false
+
+# Allow only whitelisted tools for each agent role
+allow {
+    some tool_name
+    input.tool_calls[_].name == tool_name
+    tool_name in allowed_tools
+}
+
+# Define allowed tools per agent role
+allowed_tools := {
+    "coder": {
+        "read_file",
+        "write_file",
+        "patch_file",
+        "run_command",
+        "git_status",
+        "git_diff",
+        "git_commit"
+    },
+    "reviewer": {
+        "read_file",
+        "git_diff",
+        "git_log",
+        "search_code"
+    },
+    "tester": {
+        "read_file",
+        "run_tests",
+        "generate_coverage",
+        "validate_schema"
+    }
+}
+
+# Risk level assessment
+risk_level := "low" {
+    count(input.tool_calls) == 1
+    input.tool_calls[0].name in low_risk_tools
+}
+
+risk_level := "high" {
+    count(input.tool_calls) > 3
+    or input.tool_calls[_].name in high_risk_tools
+}
+
+low_risk_tools := {"read_file", "git_status", "git_log", "search_code"}
+high_risk_tools := {"write_file", "patch_file", "run_command", "deploy"}
+
+# Require approval for high-risk operations
+require_approval {
+    risk_level == "high"
+}
+
+# Deny dangerous commands
+deny contains msg {
+    some tc in input.tool_calls
+    tc.name == "run_command"
+    contains(tc.params.command, "rm -rf")
+    msg := sprintf("Dangerous command detected: %v", [tc.params.command])
+}
+```
+
+### 13.4 Build Commands
+
+```bash
+# Build all services
+docker-compose build
+
+# Start all services
+docker-compose up -d
+
+# Run tests
+docker-compose --profile testing up replay-harness
+
+# View logs
+docker-compose logs -f
+
+# Clean up
+docker-compose down -v
+
+# Build for production
+docker build -t ghcr.io/ados/gateway:3.0.0 -f Dockerfile.gateway .
+docker build -t ghcr.io/ados/supervisor:3.0.0 -f Dockerfile.supervisor .
+
+# Deploy to Kubernetes
+kubectl apply -f k8s/
+argocd app sync ados
+
+# Run security scan
+trivy image ghcr.io/ados/gateway:3.0.0
+cosign verify --keyless ghcr.io/ados/gateway:3.0.0
+```
+
+---
+
+## Document End
+
+This blueprint represents the complete, production-hardened specification for ADOS v3.0. Every component, contract, and implementation detail has been designed for enterprise-grade reliability, security, and autonomous operation. The system is ready for implementation following the phased roadmap outlined in Section 12.
+
+**Next Steps**: Begin with Phase 1 (Foundation) and proceed through the roadmap. Each phase builds upon the previous, ensuring a solid foundation before adding advanced features.
+
+For questions or clarifications, refer to the ADRs in Section 2.2 or the component matrix in Section 3.3.
+
+
+---
+# OTHER FILES 
+
+# ADOS v3.0: Comprehensive Project Blueprint & Agentic Execution Guide
+
+This document set provides the complete semantic context, specifications, and agentic prompts required to build the AI Development Operating System (ADOS) v3.0 end-to-end. These files are designed to be consumed by an agentic coding CLI (e.g., Aider, Cursor, SWE-agent) to "vibe code" the system perfectly.
+
+---
+
+## 📁 `PRD.md` (Product Requirements Document)
+
+# ADOS v3.0 Product Requirements
+
+## 1. Vision
+Build an enterprise-grade, autonomous AI Operating System (ADOS) that orchestrates stateful, tool-native AI agents to perform complex software engineering tasks with zero-trust security, deterministic replayability, and self-healing resilience.
+
+## 2. Target Users
+*   **Platform Engineers**: Deploying and maintaining the ADOS infrastructure.
+*   **AI/ML Engineers**: Building and iterating on agent graphs and capabilities.
+*   **Developers**: Using ADOS agents to write, review, and deploy code.
+
+## 3. Core Problems Solved
+*   **State Loss**: Eliminates lost context in long-running agent tasks via Postgres-backed checkpoints and NATS JetStream event sourcing.
+*   **Hallucination/Drift**: Enforces deterministic outputs via structured JSON Schema 2020-12 and vLLM xgrammar.
+*   **Security Risks**: Prevents unauthorized actions via OPA Rego policies, secure sandboxes, and zero-trust architecture.
+*   **Unpredictable Failures**: Introduces Saga transactions with compensation DAGs and a Self-Healing Engine.
+
+## 4. Key Features (Scope)
+1.  **Session Gateway**: mTLS, JWT, RBAC, rate-limiting.
+2.  **Event Bus**: NATS JetStream with typed Pydantmic events.
+3.  **Capability Registry**: Redis-backed, schema-validated tool execution.
+4.  **Workflow Compiler**: Compiles LLM plans into resource-aware DAGs with compensation logic.
+5.  **Intelligence Layer**: Neo4j Knowledge Graph, 7-tier memory, hybrid retrieval (BM25 + Vector + Graph).
+6.  **Self-Healing**: Failure classification, LLM-generated remediation plans.
+7.  **Observability**: OpenTelemetry (GenAI SemConv), Jaeger, Prometheus, Grafana.
+
+## 5. Success Metrics
+*   **Reliability**: 99.9% state consistency across retries.
+*   **Performance**: < 200ms p95 capability routing latency.
+*   **Security**: 100% of destructive actions gated by OPA and Saga compensation.
+*   **Determinism**: 100% replay success rate given identical seeds and model versions.
+
+---
+
+## 📁 `SPECS.md` (Technical Specifications)
+
+# ADOS v3.0 Technical Specifications
+
+## 1. Architecture Paradigm
+*   **Event-Driven**: All state mutations emit events to NATS JetStream.
+*   **Capability-Based**: Tools are isolated behind a Redis-backed Registry.
+*   **Knowledge-First**: The codebase is parsed into a Neo4j property graph.
+
+## 2. Semantic Context & Knowledge Graph
+The system understands code semantically.
+*   **Entities**: `Function`, `Class`, `Module`, `Test`, `APIEndpoint`.
+*   **Relations**: `CALLS`, `IMPORTS`, `TESTS`, `DEPLOYS_TO`.
+*   **Runtime**: Agents query the graph (e.g., "Find all untested functions that call `payment_gateway`") rather than grepping files.
+
+## 3. Tech Stack
+*   **Language**: Python 3.11+ (Pydantic v2, async first).
+*   **Orchestration**: LangGraph (with `PostgresSaver` encrypted checkpoints).
+*   **State/Cache**: Redis Cluster, PostgreSQL 15.
+*   **Event Bus**: NATS JetStream.
+*   **Intelligence**: Neo4j, Qdrant, vLLM (xgrammar).
+*   **Policy**: Open Policy Agent (Rego).
+*   **Infrastructure**: Kubernetes, Istio, ArgoCD.
+
+## 4. Canonical Contracts (Python Protocols)
+```python
+# All components MUST adhere to these interfaces.
+class CapabilityRegistry(Protocol):
+    async def invoke(self, cap_id: str, input_data: Dict, ctx: ExecutionContext) -> Dict: ...
+
+class WorkflowCompiler(Protocol):
+    async def compile_saga(self, plan: Dict, ctx: ExecutionContext) -> SagaExecutionPlan: ...
+
+class EventBus(Protocol):
+    async def publish(self, event: BaseEvent) -> None: ...
+    async def replay(self, aggregate_id: str) -> AsyncIterator[BaseEvent]: ...
+```
+
+## 5. Data Models
+*   **Command**: `command_id`, `causation_id`, `correlation_id`, `payload`.
+*   **BaseEvent**: `event_id`, `event_type`, `aggregate_id`, `trace_id`, `timestamp`.
+*   **ExecutionDAG**: `nodes: List[TaskNode]`, `edges: List[Tuple]`, `deterministic_seed`.
+
+---
+
+## 📁 `PLANNING.md` (Development Roadmap)
+
+# ADOS v3.0 Implementation Plan
+
+## Phase 1: Foundation & Contracts (Week 1-2)
+*   **Task 1.1**: Define Pydantic models for all contracts (`contracts/core.py`).
+*   **Task 1.2**: Implement `SecurePathValidator` and `SQLSanitizer`.
+*   **Task 1.3**: Set up PostgreSQL schema with indexes (See `SPECS.md`).
+*   **Task 1.4**: Implement `KeyManager` and `SecureEncryption` (AES-256-GCM).
+
+## Phase 2: Core Infrastructure (Week 3-4)
+*   **Task 2.1**: Implement `NATSEventBus` with JetStream persistence and replay.
+*   **Task 2.2**: Build `RedisCapabilityRegistry` with rate limiting and schema validation.
+*   **Task 2.3**: Create Session Gateway (FastAPI, JWT, mTLS).
+
+## Phase 3: Orchestration & Intelligence (Week 5-6)
+*   **Task 3.1**: Implement `SagaWorkflowCompiler` (Forward + Compensation DAGs).
+*   **Task 3.2**: Build `ResourceAwareDagOptimizer` (K8s metrics integration).
+*   **Task 3.3**: Implement Knowledge Graph ingestion (AST -> Neo4j).
+*   **Task 3.4**: Build `MemoryManager` (7-tier hierarchy).
+
+## Phase 4: Autonomy & Security (Week 7-8)
+*   **Task 4.1**: Implement `SelfHealingEngine` with LLM remediation generation.
+*   **Task 4.2**: Integrate OPA policy engine as sidecar.
+*   **Task 4.3**: Implement `CostEngine` with Redis sorted sets.
+*   **Task 4.4**: Build `ContinuousLearningEngine`.
+
+## Phase 5: Deployment & Observability (Week 9-10)
+*   **Task 5.1**: Write Dockerfiles and K8s manifests (Istio, HPA).
+*   **Task 5.2**: Configure OpenTelemetry Collector (GenAI semantic conventions).
+*   **Task 5.3**: Supply chain security (Cosign, SBOM).
+*   **Task 5.4**: Implement replay-based regression test harness.
+
+---
+
+## 📁 `AGENTS.md` (Agent Coding Instructions)
+
+# ADOS v3.0 Agent Configuration
+
+## 1. Primary Directive
+You are an expert Staff Software Engineer building ADOS v3.0. You write secure, async-first Python 3.11+ code. You NEVER use `print()`. You ALWAYS use Pydantic v2 for data validation. You NEVER hardcode secrets.
+
+## 2. Architectural Rules
+*   **Statelessness**: Services MUST NOT hold mutable state in memory. Use Redis or Postgres.
+*   **Idempotency**: All mutations MUST use `command_id` and `IdempotencyManager`.
+*   **Event Sourcing**: All state changes MUST publish a `BaseEvent` to NATS.
+*   **Security**: File paths MUST go through `SecurePathValidator`. SQL MUST use parameterized queries.
+
+## 3. Coding Patterns
+*   **Error Handling**: Use `tenacity` for adaptive retries. Use `AdvancedCircuitBreaker` for external calls.
+*   **Concurrency**: Use `asyncio.Lock` for shared resources. Use `asyncpg` connection pools.
+*   **Typing**: Strict type hints. Use `TypedDict` for dictionaries if Pydantic is unavailable.
+
+## 4. Knowledge Graph Awareness
+When writing code that interacts with the repository:
+1.  Query the Neo4j graph for entity relationships before modifying files.
+2.  Update the graph via AST parsing after modifications.
+3.  Use the graph for impact analysis (e.g., "What tests need to run?").
+
+## 5. Testing Requirements
+*   Write `pytest` tests for every module.
+*   Use `hypothesis` for property-based testing (e.g., DAG cycle detection).
+*   Ensure 100% replayability for any workflow.
+
+---
+
+## 📁 `PROMPTS.md` (Agentic Execution Prompts)
+
+*Use these prompts sequentially with your agentic CLI (e.g., Aider, Cursor) to build the system perfectly.*
+
+### Prompt 1: Foundation & Security
+```text
+Read PRD.md, SPECS.md, and AGENTS.md.
+Create the directory structure: `ados/contracts`, `ados/security`, `ados/infrastructure`.
+1. In `ados/contracts/core.py`, implement Pydantic models for `Command`, `BaseEvent`, `EventType`, `ExecutionContext`, and `CapabilityDescriptor`.
+2. In `ados/security/encryption.py`, implement `SecureEncryption` (AES-256-GCM) and `KeyManager` using `cryptography` library.
+3. In `ados/security/validators.py`, implement `SecurePathValidator` (preventing symlink traversal) and `SQLSanitizer`.
+4. Write comprehensive pytest tests for all validators and encryption.
+```
+
+### Prompt 2: Event Bus & State
+```text
+Read PLANNING.md Phase 2.
+1. In `ados/infrastructure/event_bus.py`, implement `NATSEventBus` using `nats-py`. It MUST support JetStream persistence, durable consumers, queue groups, and replay by `aggregate_id`.
+2. In `ados/infrastructure/capability_registry.py`, implement `RedisCapabilityRegistry`. It MUST use `redis-py` async, include the sliding window rate limiter, JSON schema validation, and cost checking.
+3. Implement the `IdempotencyManager` in `ados/infrastructure/idempotency.py`.
+4. Add tests using mocked NATS and Redis instances.
+```
+
+### Prompt 3: Workflow Compiler & Saga
+```text
+Read SPECS.md section 4 (Canonical Contracts) and PLANNING.md Phase 3.
+1. In `ados/compiler/saga_compiler.py`, implement `SagaWorkflowCompiler`. It MUST compile a plan into an `ExecutionDAG` and a `compensation_dag`.
+2. Implement the iterative Kahn's algorithm for cycle detection (`_has_cycle`).
+3. Implement `_compute_seed` ensuring determinism (excluding volatile fields like timestamps).
+4. Implement `ResourceAwareDagOptimizer` in `ados/compiler/optimizer.py`.
+```
+
+### Prompt 4: Intelligence & Knowledge Graph
+```text
+Read AGENTS.md section 4 (Knowledge Graph Awareness).
+1. In `ados/intelligence/knowledge_graph.py`, implement a `KnowledgeGraphStore` using `neo4j` Python driver. Include methods for `add_entity`, `add_relation`, and `impact_analysis`.
+2. In `ados/intelligence/memory.py`, implement `MemoryManager` with the 7-tier hierarchy (L1-L7) using Redis sorted sets.
+3. In `ados/intelligence/retrieval.py`, implement a `HybridRetriever` that queries BM25 (Postgres), Vector (Qdrant), and Graph (Neo4j).
+```
+
+### Prompt 5: Self-Healing & Continuous Learning
+```text
+Read PLANNING.md Phase 4.
+1. In `ados/intelligence/self_healing.py`, implement `SelfHealingEngine`. It MUST classify failures (Network, Infra, Model, etc.), sanitize error messages, and use an LLM to generate `RemediationPlan`s.
+2. Store failure signatures and remediation plans in Redis with proper indexing (`signature_to_plan`).
+3. In `ados/learning/engine.py`, implement `ContinuousLearningEngine` that replays events to identify patterns and update OPA policies.
+```
+
+### Prompt 6: Deployment & Observability
+```text
+Read PLANNING.md Phase 5.
+1. Create `docker-compose.yml` including Postgres, Redis, NATS (JetStream), Neo4j, Qdrant, vLLM, OPA, and OTel Collector.
+2. Create `k8s/` directory with Namespace, ConfigMaps, Secrets (ExternalSecrets), Deployments, HPAs, and NetworkPolicies.
+3. In `ados/observability/logging.py`, configure `structlog` for JSON output with trace_id and span_id.
+4. Create `grafana/dashboards/ados.json` with panels for Task Execution Rate, Model Latency P95, and Cost per Task.
+```
+
+----

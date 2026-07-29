@@ -1,0 +1,11 @@
+{
+  "instructions": [
+    "specs/AGENTS.md",
+    "specs/PRD.md",
+    "specs/ARCHITECTURE.md",
+    "specs/SPECS.md",
+    "specs/PLANNING.md"
+  ],
+  "model": "xai/grok-4.3",
+  "context_window": 200000
+}
