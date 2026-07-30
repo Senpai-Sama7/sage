@@ -25,8 +25,7 @@ class IdempotencyManager:
         key = f"idempotency:{command.aggregate_id}:{command.command_id}"
         try:
             acquired = await self.redis.set(key, "PROCESSING", nx=True, ex=ttl)
-            if acquired is None:
-                acquired = True
+            # Normalize return values from different redis clients: truthy -> acquired, falsy (None/False) -> not acquired
             if not acquired:
                 state = await self.redis.get(key)
                 if isinstance(state, bytes):
@@ -125,7 +124,7 @@ class InMemoryIdempotencyManager:
                 return None
             value, created, ttl = self._store[key]
             if self._is_expired(created, ttl):
-                del self._store[key]
+                self._store.pop(key, None)
                 return None
             if value == "PROCESSING":
                 return None
